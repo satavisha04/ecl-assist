@@ -52,9 +52,12 @@ window.ECL = (function () {
   };
   const DISTRICTS = ['Bankura', 'Bardhaman', 'Birbhum', 'Deoghar', 'Dhanbad', 'Dumka', 'Godda', 'Jamtara', 'Pakur', 'Purulia'];
 
+  // OpenStreetMap gives no district, so the import estimated one. It can be wrong
+  // near borders, so it is labelled until an admin marks the record verified.
+  const districtName = (h) => (h.district && h.source === 'openstreetmap' && !h.is_verified
+    ? `${h.district} (district estimated)` : h.district);
+
   // Joins the address parts, leaving out any the address already mentions.
-  // OpenStreetMap gives no district, so the import estimated one (it can be wrong near borders).
-  const districtName = (h) => (h.district && h.source === 'openstreetmap' ? `${h.district} (district estimated)` : h.district);
   const fullAddress = (h) => [h.address, h.location, districtName(h), h.state, h.pincode]
     .reduce((text, part) => (!part || text.includes(part) ? text : text ? `${text}, ${part}` : part), '');
 

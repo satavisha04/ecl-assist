@@ -12,12 +12,12 @@ Status values: `todo`, `in progress`, `blocked`, `done`.
 |---|---|---|---|---|---|
 | 0 | Read-only audit, `schema.sql` baseline, `CLAUDE.md` rewrite | done | Routes checked with GET; schema has 7 tables and 3 views | `0c88a8f` | yes |
 | 1 | Protect secrets, root `.gitignore`, database backup, Git setup | done | 13 app URLs load and 19 sensitive URLs return 403 on a temporary Apache; backup readable, 459 hospital rows; no secret values in staged files | `0c88a8f` | yes |
-| 2 | Secure API: Firebase ID token + `admin` claim, validation, remove password login and `ADMIN_UID` | done | 8 automated API tests pass on a throwaway database (auth, forged tokens, CRUD, validation, protected records); live server still returns 459 rows. Not yet tested with a real admin login (needs the owner, in task 3) | `1e0b65e` | yes |
-| 3 | One hospital source: `admin.html` on the API, safe rendering, fix `/`, home page script and hero image, API access from Apache | done | 10 API tests pass; browser checks: list loads through Apache and Express, simulated admin can add, edit and delete, HTML in names stays inert, signed-out visitors are sent to login. Real admin login still to be done by the owner | `8fb4efa` | yes |
+| 2 | Secure API: Firebase ID token + `admin` claim, validation, remove password login and `ADMIN_UID` | done | 8 automated API tests pass on a throwaway database (auth, forged tokens, CRUD, validation, protected records); live server still returns 459 rows. Real admin login confirmed by the owner in task 7 | `1e0b65e` | yes |
+| 3 | One hospital source: `admin.html` on the API, safe rendering, fix `/`, home page script and hero image, API access from Apache | done | 10 API tests pass; browser checks: list loads through Apache and Express, simulated admin can add, edit and delete, HTML in names stays inert, signed-out visitors are sent to login. Real admin login confirmed by the owner in task 7 | `8fb4efa` | yes |
 | 4 | Hospital data: additive schema changes, import regional data next to the existing rows | done | Backup restored to a copy and used to rehearse; real import added 4,541 regional facilities; the 459 originals are unchanged (hash check) and hidden from public view; second import adds nothing; 11 API tests and browser checks pass | `997ee1b` | yes |
 | 5 | Hospital search, filter and nearest facility | done | 13 API tests pass, including distances, hidden rows and bad input; browser checks: filters, show more, simulated location at Asansol, declined location, phone layout; nearest query takes 0.1 s on 5,000 rows | `27da7a2` | yes |
 | 6 | Emergency contacts in PostgreSQL; chatbot uses live data; fix chatbot matching | done | 16 tests pass; browser checks: emergency page, contacts admin panel (simulated admin), chatbot by place, district and location, declined location, HTML input, and API switched off (112 still shown) | `67892ca` | yes |
-| 7 | End-to-end test of the prototype | todo | | | |
+| 7 | End-to-end test of the prototype | done | Owner confirmed on 2026-12-17: real admin login, add, edit, delete, bed validation, protected records, nearest search, logout. 17 automated tests pass; 31 changed files reviewed; no secrets in files or Git history; 459 originals match the first backup | pending | pending |
 
 ## After the prototype
 
@@ -34,7 +34,6 @@ Status values: `todo`, `in progress`, `blocked`, `done`.
 
 ## Open questions and blockers
 
-- **Owner:** log in as admin once and add, edit and delete a test hospital (task 7).
 - **Owner:** coordinates for Kalla and Sanctoria hospitals. Without them they cannot appear in nearest results.
 - **Owner:** confirm the ECL phone numbers, including 0341-2526000 in every page footer, and any control room or ambulance number.
 - **Owner:** confirm the injury claim steps (Form A-1, 24 hours) with ECL HR.
