@@ -10,8 +10,8 @@ Status values: `todo`, `in progress`, `blocked`, `done`.
 
 | # | Task | Status | Tests | Commit | Pushed |
 |---|---|---|---|---|---|
-| 0 | Read-only audit, `schema.sql` baseline, `CLAUDE.md` rewrite | done | Routes checked with GET; schema has 7 tables and 3 views | with task 1 | no |
-| 1 | Protect secrets, root `.gitignore`, database backup, Git setup | done locally | 13 app URLs load and 19 sensitive URLs return 403 on a temporary Apache; backup readable, 459 hospital rows; no secret values in staged files | pending | **blocked:** no GitHub repository exists |
+| 0 | Read-only audit, `schema.sql` baseline, `CLAUDE.md` rewrite | done | Routes checked with GET; schema has 7 tables and 3 views | `0c88a8f` | no |
+| 1 | Protect secrets, root `.gitignore`, database backup, Git setup | done locally | 13 app URLs load and 19 sensitive URLs return 403 on a temporary Apache; backup readable, 459 hospital rows; no secret values in staged files | `0c88a8f` | **blocked:** no GitHub repository exists |
 | 2 | Secure API: Firebase ID token + `admin` claim, validation, remove password login and `ADMIN_UID` | todo | | | |
 | 3 | One hospital source: `admin.html` on the API, safe rendering, fix `/`, home page script and hero image, API access from Apache | todo | | | |
 | 4 | Hospital data: additive schema changes, import regional data next to the existing rows | todo | | | |
@@ -37,3 +37,16 @@ Status values: `todo`, `in progress`, `blocked`, `done`.
 - No ECL Assist repository was found on the connected GitHub account.
 - Under Apache the pages load, but `medical.html` cannot reach the API, because it requests `/hospitals` from Apache instead of Express on port 3000. Planned in task 3.
 - Chatbot numbers 1800-123-4567 and 1800-765-4321 are unverified and look like placeholders.
+
+## Official ECL information: research log (2026-12-16)
+
+ECL's own site (easterncoal.nic.in) timed out from this PC, so the items marked "search" were seen only as search-engine extracts of official pages and must be opened and confirmed before use.
+
+| Item | Value | Source | State |
+|---|---|---|---|
+| Facilities | 2 Central Hospitals, 7 Area Hospitals, 575 beds in total, 99 dispensaries | ECL `corpinfo/medicalamenities.pdf` and Annual Report 2024-25 | official, via search |
+| Central Hospital Kalla beds | 375 | ECL notice `notices/impnotices/20150709kalla.pdf` (2015) | official but old; Firestore says 200 |
+| Sanctoria Hospital beds | - | none found; Firestore says 100 | unverified |
+| Names of the 7 Area Hospitals | - | none found | missing |
+| 0341-2520052 / 2520053 | listed as general contact lines | third-party directory; also in Firestore as the main emergency number | unverified as emergency numbers |
+| Emergency, ambulance or control-room number | - | none found; the DGMS crisis plan (2023) has no ECL entry | missing |
