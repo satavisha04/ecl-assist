@@ -17,7 +17,7 @@ Status values: `todo`, `in progress`, `blocked`, `done`.
 | 4 | Hospital data: additive schema changes, import regional data next to the existing rows | done | Backup restored to a copy and used to rehearse; real import added 4,541 regional facilities; the 459 originals are unchanged (hash check) and hidden from public view; second import adds nothing; 11 API tests and browser checks pass | `997ee1b` | yes |
 | 5 | Hospital search, filter and nearest facility | done | 13 API tests pass, including distances, hidden rows and bad input; browser checks: filters, show more, simulated location at Asansol, declined location, phone layout; nearest query takes 0.1 s on 5,000 rows | `27da7a2` | yes |
 | 6 | Emergency contacts in PostgreSQL; chatbot uses live data; fix chatbot matching | done | 16 tests pass; browser checks: emergency page, contacts admin panel (simulated admin), chatbot by place, district and location, declined location, HTML input, and API switched off (112 still shown) | `67892ca` | yes |
-| 7 | End-to-end test of the prototype | done | Owner confirmed on 2026-12-17: real admin login, add, edit, delete, bed validation, protected records, nearest search, logout. 17 automated tests pass; 31 changed files reviewed; no secrets in files or Git history; 459 originals match the first backup | pending | pending |
+| 7 | End-to-end test of the prototype | done | Owner confirmed on 2026-12-17: real admin login, add, edit, delete, bed validation, protected records, nearest search, logout. 17 automated tests pass; 31 changed files reviewed; no secrets in files or Git history; 459 originals match the first backup | `de264ed` | yes |
 
 ## After the prototype
 
