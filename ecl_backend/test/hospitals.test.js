@@ -52,8 +52,8 @@ before(async () => {
     const { rows } = await client.query('SELECT current_database() AS db');
     assert.equal(rows[0].db, TEST_DB, 'refusing to run against any other database');
     await client.query(schema);
-    await client.query(`INSERT INTO public.hospitals (id, name, address) VALUES (5, 'Original', 'Delhi')`);
-    await client.query(`SELECT setval('public.hospitals_id_seq', 460)`);
+    await client.query(`INSERT INTO public.hospitals (id, name, address, is_listed) VALUES (5, 'Original', 'Delhi', false), (461, 'Regional', NULL, true)`);
+    await client.query(`SELECT setval('public.hospitals_id_seq', 461)`);
     client.release(true); // schema.sql clears search_path on this connection
     server = await listen(createApp({ requireAdmin: createRequireAdmin(fakeVerify) }));
     realServer = await listen(createApp()); // uses real Firebase verification
@@ -69,13 +69,13 @@ after(async () => {
 test('anyone can list hospitals', async () => {
     const res = await call('GET', '/hospitals');
     assert.equal(res.status, 200);
-    assert.ok(res.json.items.some((h) => h.name === 'Original'));
+    assert.ok(res.json.items.some((h) => h.name === 'Regional'));
 });
 
 test('the list can be searched and paged', async () => {
-    const found = await call('GET', '/hospitals?q=ORIG&limit=1');
+    const found = await call('GET', '/hospitals?q=REGI&limit=1');
     assert.equal(found.json.total, 1);
-    assert.equal(found.json.items[0].is_protected, true);
+    assert.equal(found.json.items[0].total_beds, null, 'unknown beds stay unknown');
     assert.equal((await call('GET', '/hospitals?q=%25')).json.total, 0, '% is matched literally');
     for (const bad of ['limit=0', 'limit=201', 'limit=x', 'offset=-1', 'q=a&q=b', `q=${'x'.repeat(101)}`]) {
         assert.equal((await call('GET', `/hospitals?${bad}`)).status, 400, bad);
@@ -126,6 +126,13 @@ test('an admin can create, update and delete a hospital', async () => {
     assert.equal(created.status, 201);
     assert.equal(created.json.name, "O'Brien; DROP TABLE hospitals;--");
     assert.equal(created.json.available_beds, 4);
+    assert.equal(created.json.status, null);
+    assert.equal(created.json.source, 'admin');
+
+    const minimal = await call('POST', '/hospitals', { token, body: { name: 'Name only', district: 'Dhanbad' } });
+    assert.equal(minimal.status, 201);
+    assert.equal(minimal.json.state, 'Jharkhand');
+    assert.equal(minimal.json.total_beds, null);
 
     const url = `/hospitals/${created.json.id}`;
     const updated = await call('PUT', url, { token, body: { ...valid, name: 'Renamed', status: 'limited' } });
@@ -138,18 +145,27 @@ test('an admin can create, update and delete a hospital', async () => {
     assert.equal((await call('PUT', url, { token, body: valid })).status, 404);
 });
 
+test('original records are hidden from the public but kept for admins', async () => {
+    assert.equal((await call('GET', '/hospitals?q=Original')).json.total, 0);
+    assert.equal((await call('GET', '/hospitals?listed=false')).status, 401);
+    const { items } = (await call('GET', '/hospitals?listed=false', { token: 'admin-token' })).json;
+    assert.deepEqual(items.map((h) => [h.id, h.is_protected]), [['5', true]]);
+});
+
 test('original records cannot be changed or deleted', async () => {
     const token = 'admin-token';
     assert.equal((await call('DELETE', '/hospitals/5', { token })).status, 409);
     assert.equal((await call('PUT', '/hospitals/460', { token, body: valid })).status, 409);
-    assert.ok((await call('GET', '/hospitals')).json.items.some((h) => h.id === '5'));
+    assert.equal((await call('GET', '/hospitals?listed=false', { token })).json.total, 1);
 });
 
 test('invalid input is rejected with the field names', async () => {
     const token = 'admin-token';
     const cases = [
         [{ name: '   ' }, 'name'], [{ name: undefined }, 'name'], [{ name: 'x'.repeat(201) }, 'name'], [{ name: { a: 1 } }, 'name'],
-        [{ address: '' }, 'address'], [{ total_beds: -1 }, 'total_beds'], [{ total_beds: '10' }, 'total_beds'],
+        [{ address: 5 }, 'address'], [{ district: 'Mumbai' }, 'district'], [{ pincode: '7133' }, 'pincode'],
+        [{ latitude: 23.6 }, 'latitude'], [{ latitude: 91, longitude: 87 }, 'latitude'], [{ facility_type: 'x' }, 'facility_type'],
+        [{ is_verified: 'yes' }, 'is_verified'], [{ total_beds: null }, 'available_beds'], [{ total_beds: -1 }, 'total_beds'], [{ total_beds: '10' }, 'total_beds'],
         [{ total_beds: 1.5 }, 'total_beds'], [{ available_beds: 11 }, 'available_beds'],
         [{ contact_number: '<script>' }, 'contact_number'], [{ status: 'open' }, 'status']
     ];

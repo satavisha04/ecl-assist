@@ -14,7 +14,7 @@ Status values: `todo`, `in progress`, `blocked`, `done`.
 | 1 | Protect secrets, root `.gitignore`, database backup, Git setup | done | 13 app URLs load and 19 sensitive URLs return 403 on a temporary Apache; backup readable, 459 hospital rows; no secret values in staged files | `0c88a8f` | yes |
 | 2 | Secure API: Firebase ID token + `admin` claim, validation, remove password login and `ADMIN_UID` | done | 8 automated API tests pass on a throwaway database (auth, forged tokens, CRUD, validation, protected records); live server still returns 459 rows. Not yet tested with a real admin login (needs the owner, in task 3) | `1e0b65e` | yes |
 | 3 | One hospital source: `admin.html` on the API, safe rendering, fix `/`, home page script and hero image, API access from Apache | done | 10 API tests pass; browser checks: list loads through Apache and Express, simulated admin can add, edit and delete, HTML in names stays inert, signed-out visitors are sent to login. Real admin login still to be done by the owner | `8fb4efa` | yes |
-| 4 | Hospital data: additive schema changes, import regional data next to the existing rows | todo | | | |
+| 4 | Hospital data: additive schema changes, import regional data next to the existing rows | done | Backup restored to a copy and used to rehearse; real import added 4,541 regional facilities; the 459 originals are unchanged (hash check) and hidden from public view; second import adds nothing; 11 API tests and browser checks pass | pending | pending |
 | 5 | Hospital search, filter and nearest facility | todo | | | |
 | 6 | Emergency contacts in PostgreSQL; chatbot uses live data; fix chatbot matching | todo | | | |
 | 7 | End-to-end test of the prototype | todo | | | |

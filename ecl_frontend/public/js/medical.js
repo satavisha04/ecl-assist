@@ -1,4 +1,4 @@
-const { api, el, orMissing } = window.ECL;
+const { api, el, orMissing, fullAddress, FACILITY_TYPES } = window.ECL;
 const PAGE_SIZE = 20;
 const list = document.getElementById('hospitalList');
 const status = document.getElementById('hospitalStatus');
@@ -14,9 +14,11 @@ function card(hospital) {
     : `${orMissing(hospital.available_beds)} available / ${hospital.total_beds} total`;
   return el('article', { class: 'info-card' },
     el('h3', {}, hospital.name),
-    line('Address', [hospital.address, hospital.location].filter(Boolean).join(', ')),
+    line('Type', [FACILITY_TYPES[hospital.facility_type], hospital.ownership].filter(Boolean).join(', ')),
+    line('Address', fullAddress(hospital)),
     line('Phone', hospital.contact_number),
-    line('Beds', beds));
+    line('Beds', beds),
+    el('p', { class: 'data-note' }, hospital.is_verified ? 'Details verified.' : 'Details not verified. Please confirm before travelling.'));
 }
 
 async function load(reset) {

@@ -5,8 +5,10 @@ const pool = require('./db');
 const { createRequireAdmin } = require('./auth');
 const { validateHospital, isValidId, readListQuery } = require('./validation');
 
-const HOSPITAL_COLUMNS =
-    'id, name, address, location, contact_number, total_beds, available_beds, status, created_at, updated_at';
+// Columns an admin can set, in the order used by the INSERT and UPDATE below.
+const EDITABLE = ['name', 'address', 'location', 'district', 'state', 'pincode', 'latitude', 'longitude',
+    'contact_number', 'facility_type', 'ownership', 'total_beds', 'available_beds', 'status', 'is_verified'];
+const HOSPITAL_COLUMNS = ['id', ...EDITABLE, 'source', 'source_note', 'created_at', 'updated_at'].join(', ');
 
 function createApp({ requireAdmin = createRequireAdmin() } = {}) {
     const app = express();
@@ -43,37 +45,38 @@ function createApp({ requireAdmin = createRequireAdmin() } = {}) {
 
     const present = (row) => ({ ...row, is_protected: BigInt(row.id) <= protectedMaxId });
 
-    app.get('/hospitals', async (req, res) => {
+    // ?listed=false shows the original records kept out of public view (admins only).
+    const adminForHidden = (req, res, next) => (req.query.listed === 'false' ? requireAdmin(req, res, next) : next());
+
+    app.get('/hospitals', adminForHidden, async (req, res) => {
         const { search, limit, offset, error } = readListQuery(req.query);
         if (error) return res.status(400).json({ error });
-        const where = `WHERE name ILIKE $1 OR address ILIKE $1 OR location ILIKE $1`;
+        const values = [req.query.listed !== 'false', search];
+        const where = `WHERE is_listed = $1 AND (name ILIKE $2 OR address ILIKE $2 OR location ILIKE $2)`;
         const [items, total] = await Promise.all([
-            pool.query(`SELECT ${HOSPITAL_COLUMNS} FROM hospitals ${where} ORDER BY name, id LIMIT $2 OFFSET $3`, [search, limit, offset]),
-            pool.query(`SELECT count(*)::int AS n FROM hospitals ${where}`, [search])
+            pool.query(`SELECT ${HOSPITAL_COLUMNS} FROM hospitals ${where} ORDER BY name, id LIMIT $3 OFFSET $4`, [...values, limit, offset]),
+            pool.query(`SELECT count(*)::int AS n FROM hospitals ${where}`, values)
         ]);
         res.json({ items: items.rows.map(present), total: total.rows[0].n });
     });
 
     app.post('/hospitals', requireAdmin, readHospital, async (req, res) => {
-        const h = req.hospital;
         const result = await pool.query(
-            `INSERT INTO hospitals (name, address, location, contact_number, total_beds, available_beds, status)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)
+            `INSERT INTO hospitals (${EDITABLE.join(', ')})
+             VALUES (${EDITABLE.map((_, i) => `$${i + 1}`).join(', ')})
              RETURNING ${HOSPITAL_COLUMNS}`,
-            [h.name, h.address, h.location, h.contact_number, h.total_beds, h.available_beds, h.status]
+            EDITABLE.map((column) => req.hospital[column])
         );
         res.status(201).json(present(result.rows[0]));
     });
 
     app.put('/hospitals/:id', requireAdmin, checkEditableId, readHospital, async (req, res) => {
-        const h = req.hospital;
         const result = await pool.query(
             `UPDATE hospitals
-             SET name = $1, address = $2, location = $3, contact_number = $4,
-                 total_beds = $5, available_beds = $6, status = $7, updated_at = CURRENT_TIMESTAMP
-             WHERE id = $8
+             SET ${EDITABLE.map((column, i) => `${column} = $${i + 1}`).join(', ')}, updated_at = CURRENT_TIMESTAMP
+             WHERE id = $${EDITABLE.length + 1}
              RETURNING ${HOSPITAL_COLUMNS}`,
-            [h.name, h.address, h.location, h.contact_number, h.total_beds, h.available_beds, h.status, req.params.id]
+            [...EDITABLE.map((column) => req.hospital[column]), req.params.id]
         );
         if (result.rowCount === 0) return res.status(404).json({ error: 'Hospital not found' });
         res.json(present(result.rows[0]));

@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Rogg1X1KEtSxGu81AiAWR2ud6Vfac3c0zdKwo4baAUQUcNL9n8xm1gtbcodcQbm
+\restrict uOlbEwVRy1l5A9ISH58SzETe680KLcd5xCXbtq61CU4YTzheYhJbQUb28NITP0I
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -98,15 +98,31 @@ ALTER SEQUENCE public.emergency_contacts_id_seq OWNED BY public.emergency_contac
 CREATE TABLE public.hospitals (
     id bigint NOT NULL,
     name character varying(200) NOT NULL,
-    address text NOT NULL,
+    address text,
     location character varying(120),
     contact_number character varying(30),
-    total_beds integer DEFAULT 0 NOT NULL,
-    available_beds integer DEFAULT 0 NOT NULL,
-    status character varying(30) DEFAULT 'available'::character varying NOT NULL,
+    total_beds integer,
+    available_beds integer,
+    status character varying(30),
     created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    district character varying(80),
+    state character varying(80),
+    pincode character varying(6),
+    latitude double precision,
+    longitude double precision,
+    facility_type character varying(40),
+    ownership character varying(40),
+    source character varying(60) DEFAULT 'admin'::character varying NOT NULL,
+    source_record_id character varying(100),
+    source_note text,
+    is_verified boolean DEFAULT false NOT NULL,
+    is_listed boolean DEFAULT true NOT NULL,
     CONSTRAINT hospitals_check CHECK (((available_beds >= 0) AND (available_beds <= total_beds))),
+    CONSTRAINT hospitals_coordinates_check CHECK (((latitude IS NULL) = (longitude IS NULL))),
+    CONSTRAINT hospitals_latitude_check CHECK (((latitude >= ('-90'::integer)::double precision) AND (latitude <= (90)::double precision))),
+    CONSTRAINT hospitals_longitude_check CHECK (((longitude >= ('-180'::integer)::double precision) AND (longitude <= (180)::double precision))),
+    CONSTRAINT hospitals_pincode_check CHECK (((pincode)::text ~ '^[1-9][0-9]{5}$'::text)),
     CONSTRAINT hospitals_status_check CHECK (((status)::text = ANY ((ARRAY['available'::character varying, 'limited'::character varying, 'unavailable'::character varying])::text[]))),
     CONSTRAINT hospitals_total_beds_check CHECK ((total_beds >= 0))
 );
@@ -289,6 +305,16 @@ ALTER SEQUENCE public.medical_requests_id_seq OWNED BY public.medical_requests.i
 
 
 --
+-- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.schema_migrations (
+    name text NOT NULL,
+    applied_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+
+--
 -- Name: users; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -407,6 +433,14 @@ ALTER TABLE ONLY public.hospitals
 
 
 --
+-- Name: hospitals hospitals_source_record_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.hospitals
+    ADD CONSTRAINT hospitals_source_record_key UNIQUE (source, source_record_id);
+
+
+--
 -- Name: incidents incidents_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -420,6 +454,14 @@ ALTER TABLE ONLY public.incidents
 
 ALTER TABLE ONLY public.medical_requests
     ADD CONSTRAINT medical_requests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.schema_migrations
+    ADD CONSTRAINT schema_migrations_pkey PRIMARY KEY (name);
 
 
 --
@@ -466,6 +508,20 @@ CREATE INDEX idx_audit_logs_created_at ON public.audit_logs USING btree (created
 --
 
 CREATE INDEX idx_hospital_visits_hospital ON public.hospital_visits USING btree (hospital_id);
+
+
+--
+-- Name: idx_hospitals_coordinates; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_hospitals_coordinates ON public.hospitals USING btree (latitude, longitude) WHERE is_listed;
+
+
+--
+-- Name: idx_hospitals_district_type; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_hospitals_district_type ON public.hospitals USING btree (district, facility_type) WHERE is_listed;
 
 
 --
@@ -578,5 +634,5 @@ ALTER TABLE ONLY public.medical_requests
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Rogg1X1KEtSxGu81AiAWR2ud6Vfac3c0zdKwo4baAUQUcNL9n8xm1gtbcodcQbm
+\unrestrict uOlbEwVRy1l5A9ISH58SzETe680KLcd5xCXbtq61CU4YTzheYhJbQUb28NITP0I
 

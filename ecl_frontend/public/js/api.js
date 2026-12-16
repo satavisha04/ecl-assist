@@ -45,5 +45,16 @@ window.ECL = (function () {
 
   const orMissing = (value) => (value === null || value === undefined || value === '' ? 'Not available' : value);
 
-  return { api, el, orMissing };
+  const FACILITY_TYPES = {
+    hospital: 'Hospital', district_hospital: 'District hospital', sub_district_hospital: 'Sub-district hospital',
+    community_health_centre: 'Community health centre', primary_health_centre: 'Primary health centre',
+    sub_centre: 'Health sub-centre', nursing_home: 'Nursing home', clinic: 'Clinic', other: 'Other'
+  };
+  const DISTRICTS = ['Bankura', 'Bardhaman', 'Birbhum', 'Deoghar', 'Dhanbad', 'Dumka', 'Godda', 'Jamtara', 'Pakur', 'Purulia'];
+
+  // Joins the address parts, leaving out any the address already mentions.
+  const fullAddress = (h) => [h.address, h.location, h.district, h.state, h.pincode]
+    .reduce((text, part) => (!part || text.includes(part) ? text : text ? `${text}, ${part}` : part), '');
+
+  return { api, el, orMissing, fullAddress, FACILITY_TYPES, DISTRICTS };
 })();

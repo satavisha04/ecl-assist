@@ -1,3 +1,5 @@
+const { DISTRICT_STATES, FACILITY_TYPES } = require('./regions');
+
 const HOSPITAL_STATUSES = ['available', 'limited', 'unavailable'];
 const MAX_BEDS = 10000;
 
@@ -18,10 +20,34 @@ function readText(body, field, { required = false, max }, errors) {
     return text || null;
 }
 
+// Missing numbers and choices are stored as NULL, meaning "not known".
+const isMissing = (value) => value === undefined || value === null || value === '';
+
 function readBeds(body, field, errors) {
     const value = body[field];
+    if (isMissing(value)) return null;
     if (!Number.isInteger(value) || value < 0 || value > MAX_BEDS) {
         errors[field] = `must be a whole number from 0 to ${MAX_BEDS}`;
+        return null;
+    }
+    return value;
+}
+
+function readChoice(body, field, choices, errors) {
+    const value = body[field];
+    if (isMissing(value)) return null;
+    if (!choices.includes(value)) {
+        errors[field] = `must be one of: ${choices.join(', ')}`;
+        return null;
+    }
+    return value;
+}
+
+function readCoordinate(body, field, limit, errors) {
+    const value = body[field];
+    if (isMissing(value)) return null;
+    if (typeof value !== 'number' || !(Math.abs(value) <= limit)) {
+        errors[field] = `must be a number from -${limit} to ${limit}`;
         return null;
     }
     return value;
@@ -34,25 +60,33 @@ function validateHospital(input) {
 
     const hospital = {
         name: readText(body, 'name', { required: true, max: 200 }, errors),
-        address: readText(body, 'address', { required: true, max: 500 }, errors),
+        address: readText(body, 'address', { max: 500 }, errors),
         location: readText(body, 'location', { max: 120 }, errors),
         contact_number: readText(body, 'contact_number', { max: 30 }, errors),
+        district: readChoice(body, 'district', Object.keys(DISTRICT_STATES), errors),
+        pincode: readText(body, 'pincode', { max: 6 }, errors),
+        latitude: readCoordinate(body, 'latitude', 90, errors),
+        longitude: readCoordinate(body, 'longitude', 180, errors),
+        facility_type: readChoice(body, 'facility_type', FACILITY_TYPES, errors),
+        ownership: readText(body, 'ownership', { max: 40 }, errors),
         total_beds: readBeds(body, 'total_beds', errors),
-        status: body.status === undefined ? 'available' : body.status
+        available_beds: readBeds(body, 'available_beds', errors),
+        status: readChoice(body, 'status', HOSPITAL_STATUSES, errors),
+        is_verified: body.is_verified ?? false
     };
+    hospital.state = DISTRICT_STATES[hospital.district] || null;
 
     if (hospital.contact_number && !/^[0-9+()\-\/, ]+$/.test(hospital.contact_number)) {
         errors.contact_number = 'must be a phone number';
     }
-    if (!HOSPITAL_STATUSES.includes(hospital.status)) {
-        errors.status = `must be one of: ${HOSPITAL_STATUSES.join(', ')}`;
+    if (hospital.pincode && !/^[1-9][0-9]{5}$/.test(hospital.pincode)) errors.pincode = 'must be 6 digits';
+    if (typeof hospital.is_verified !== 'boolean') errors.is_verified = 'must be true or false';
+    if (!errors.latitude && !errors.longitude && (hospital.latitude === null) !== (hospital.longitude === null)) {
+        errors.latitude = 'and longitude must be given together';
     }
-
-    hospital.available_beds = body.available_beds === undefined
-        ? hospital.total_beds
-        : readBeds(body, 'available_beds', errors);
-    if (!errors.total_beds && !errors.available_beds && hospital.available_beds > hospital.total_beds) {
-        errors.available_beds = 'cannot be more than total_beds';
+    if (hospital.available_beds !== null && !errors.total_beds) {
+        if (hospital.total_beds === null) errors.available_beds = 'needs total_beds as well';
+        else if (hospital.available_beds > hospital.total_beds) errors.available_beds = 'cannot be more than total_beds';
     }
 
     return { hospital, errors: Object.keys(errors).length ? errors : null };

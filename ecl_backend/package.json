@@ -4,7 +4,10 @@
   "main": "server.js",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "migrate": "node scripts/migrate.js",
+    "backup": "node scripts/pgdump.js",
+    "schema": "node scripts/pgdump.js schema"
   },
   "keywords": [],
   "author": "",

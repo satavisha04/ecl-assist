@@ -1,32 +1,43 @@
 import { watchAdmin, getToken, signOutAdmin } from './firebase.js';
 
-const { api, el, orMissing } = window.ECL;
+const { api, el, orMissing, fullAddress, FACILITY_TYPES, DISTRICTS } = window.ECL;
 const PAGE_SIZE = 25;
 
 const HOSPITAL_FIELDS = [
   { name: 'name', label: 'Hospital name', required: true, maxlength: 200 },
-  { name: 'address', label: 'Address', required: true, maxlength: 500 },
+  { name: 'address', label: 'Address', maxlength: 500 },
   { name: 'location', label: 'Town or city', maxlength: 120 },
+  { name: 'district', label: 'District', options: ['', ...DISTRICTS] },
+  { name: 'pincode', label: 'PIN code', maxlength: 6, inputmode: 'numeric' },
+  { name: 'latitude', label: 'Latitude (needed for nearest search)', type: 'number', step: 'any', min: -90, max: 90 },
+  { name: 'longitude', label: 'Longitude', type: 'number', step: 'any', min: -180, max: 180 },
   { name: 'contact_number', label: 'Contact number', maxlength: 30 },
-  { name: 'total_beds', label: 'Total beds', type: 'number', min: 0, max: 10000, required: true },
-  { name: 'available_beds', label: 'Available beds', type: 'number', min: 0, max: 10000, required: true },
-  { name: 'status', label: 'Status', options: ['available', 'limited', 'unavailable'] }
+  { name: 'facility_type', label: 'Type', options: ['', ...Object.keys(FACILITY_TYPES)], labels: FACILITY_TYPES },
+  { name: 'ownership', label: 'Run by (for example ECL or Government)', maxlength: 40 },
+  { name: 'total_beds', label: 'Total beds (leave empty if not known)', type: 'number', min: 0, max: 10000 },
+  { name: 'available_beds', label: 'Available beds (leave empty if not known)', type: 'number', min: 0, max: 10000 },
+  { name: 'status', label: 'Status', options: ['', 'available', 'limited', 'unavailable'] },
+  { name: 'is_verified', label: 'Details verified with an official source', options: ['false', 'true'], labels: { false: 'No', true: 'Yes' }, boolean: true }
 ];
 
 const HOSPITAL_COLUMNS = [
   ['Name', (h) => h.name],
-  ['Address', (h) => [h.address, h.location].filter(Boolean).join(', ')],
-  ['Beds (available / total)', (h) => `${orMissing(h.available_beds)} / ${orMissing(h.total_beds)}`]
+  ['Type', (h) => FACILITY_TYPES[h.facility_type]],
+  ['Address', fullAddress],
+  ['Beds (available / total)', (h) => `${orMissing(h.available_beds)} / ${orMissing(h.total_beds)}`],
+  ['Verified', (h) => (h.is_verified ? 'Yes' : 'No')]
 ];
 
 // One list with search, paging and an add/edit form, for any API collection
 // that answers GET with { items, total }.
-function createPanel({ mount, title, noun, path, fields, columns }) {
+function createPanel({ mount, title, noun, path, fields, columns, views }) {
   let offset = 0;
   let editingId = null;
 
   const message = el('p', { class: 'panel-message', role: 'status' });
   const search = el('input', { type: 'search', placeholder: 'Search', 'aria-label': `Search ${title}` });
+  const view = views && el('select', { 'aria-label': 'Records to show', onchange: () => { offset = 0; load(); } },
+    Object.entries(views).map(([value, text]) => el('option', { value }, text)));
   const tbody = el('tbody');
   const pageInfo = el('span');
   const previous = el('button', { type: 'button', class: 'btn', onclick: () => { offset -= PAGE_SIZE; load(); } }, 'Previous');
@@ -37,9 +48,9 @@ function createPanel({ mount, title, noun, path, fields, columns }) {
   const form = el('form', { class: 'admin-card', hidden: true, onsubmit: save }, formTitle,
     fields.map((field) => {
       const id = `${noun}-${field.name}`;
-      const { name, label, options, ...attributes } = field;
+      const { name, label, options, labels = {}, boolean, ...attributes } = field;
       inputs[name] = options
-        ? el('select', { id }, options.map((o) => el('option', { value: o }, o || 'Not known')))
+        ? el('select', { id }, options.map((o) => el('option', { value: o }, labels[o] || o || 'Not known')))
         : el('input', { id, type: 'text', ...attributes });
       return el('div', { class: 'form-group' }, el('label', { for: id }, label + (field.required ? ' *' : '')), inputs[name]);
     }),
@@ -99,7 +110,9 @@ function createPanel({ mount, title, noun, path, fields, columns }) {
   async function load() {
     const query = new URLSearchParams({ limit: PAGE_SIZE, offset, q: search.value.trim() });
     try {
-      const { items, total } = await api(`${path}?${query}`);
+      const hidden = view && view.value;
+      if (hidden) query.set(hidden, 'false');
+      const { items, total } = await api(`${path}?${query}`, { token: hidden ? await getToken() : undefined });
       if (!items.length && offset > 0) { offset = Math.max(0, offset - PAGE_SIZE); return load(); }
       tbody.replaceChildren(...(items.length ? items.map(row) : [el('tr', {}, el('td', { colspan: columns.length + 1 }, 'Nothing found.'))]));
       pageInfo.textContent = total ? ` ${offset + 1} to ${offset + items.length} of ${total} ` : '';
@@ -127,7 +140,7 @@ function createPanel({ mount, title, noun, path, fields, columns }) {
     el('div', { class: 'admin-header' }, el('h2', {}, title),
       el('button', { type: 'button', class: 'btn', onclick: () => openForm(null) }, `Add ${noun}`)),
     message, form,
-    el('div', { class: 'admin-card' }, el('div', { class: 'form-group' }, search),
+    el('div', { class: 'admin-card' }, el('div', { class: 'form-group' }, view, search),
       el('div', { class: 'table-scroll' }, el('table', { class: 'data-table' },
         el('thead', {}, el('tr', {}, columns.map(([heading]) => el('th', {}, heading)), el('th', {}, 'Actions'))), tbody)),
       el('div', { class: 'form-actions' }, previous, pageInfo, next)));
@@ -144,7 +157,8 @@ watchAdmin((isAdmin) => {
   started = true;
   const main = document.getElementById('adminMain');
   main.replaceChildren();
-  createPanel({ mount: main, title: 'Hospitals', noun: 'hospital', path: '/hospitals', fields: HOSPITAL_FIELDS, columns: HOSPITAL_COLUMNS });
+  createPanel({ mount: main, title: 'Hospitals', noun: 'hospital', path: '/hospitals', fields: HOSPITAL_FIELDS, columns: HOSPITAL_COLUMNS,
+    views: { '': 'Hospitals shown on the site', listed: 'Original 459 records (hidden, protected)' } });
 });
 
 document.getElementById('logoutBtn').addEventListener('click', signOutAdmin);
