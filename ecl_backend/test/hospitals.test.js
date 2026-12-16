@@ -53,7 +53,11 @@ before(async () => {
     assert.equal(rows[0].db, TEST_DB, 'refusing to run against any other database');
     await client.query(schema);
     await client.query(`INSERT INTO public.hospitals (id, name, address, is_listed) VALUES (5, 'Original', 'Delhi', false), (461, 'Regional', NULL, true)`);
-    await client.query(`SELECT setval('public.hospitals_id_seq', 461)`);
+    await client.query(`INSERT INTO public.hospitals (id, name, district, facility_type, latitude, longitude, is_listed) VALUES
+        (462, 'Dhanbad Hospital', 'Dhanbad', 'hospital', 23.7957, 86.4304, true),
+        (463, 'Durgapur SDH', 'Bardhaman', 'sub_district_hospital', 23.5262, 87.3415, true),
+        (6, 'Hidden original', NULL, NULL, 23.6739, 86.9524, false)`);
+    await client.query(`SELECT setval('public.hospitals_id_seq', 463)`);
     client.release(true); // schema.sql clears search_path on this connection
     server = await listen(createApp({ requireAdmin: createRequireAdmin(fakeVerify) }));
     realServer = await listen(createApp()); // uses real Firebase verification
@@ -79,6 +83,29 @@ test('the list can be searched and paged', async () => {
     assert.equal((await call('GET', '/hospitals?q=%25')).json.total, 0, '% is matched literally');
     for (const bad of ['limit=0', 'limit=201', 'limit=x', 'offset=-1', 'q=a&q=b', `q=${'x'.repeat(101)}`]) {
         assert.equal((await call('GET', `/hospitals?${bad}`)).status, 400, bad);
+    }
+});
+
+test('hospitals can be filtered by district and type', async () => {
+    const total = async (query) => (await call('GET', `/hospitals?${query}`)).json.total;
+    assert.equal(await total('district=Dhanbad'), 1);
+    assert.equal(await total('district=Dhanbad&type=hospital,clinic'), 1);
+    assert.equal(await total('district=Dhanbad&type=sub_centre'), 0);
+    for (const bad of ['district=Mumbai', 'district=toString', 'type=x', 'type=hospital,', 'type=clinic&type=other']) {
+        assert.equal((await call('GET', `/hospitals?${bad}`)).status, 400, bad);
+    }
+});
+
+test('nearest facilities come back in order with correct distances', async () => {
+    // Asansol to Dhanbad is about 56 km in a straight line, to Durgapur about 41 km.
+    const { status, json } = await call('GET', '/hospitals/nearest?lat=23.6739&lon=86.9524');
+    assert.equal(status, 200);
+    assert.deepEqual(json.items.map((h) => h.name), ['Durgapur SDH', 'Dhanbad Hospital'], 'no hidden or unlocated rows');
+    assert.ok(Math.abs(json.items[0].distance_km - 43) < 3, String(json.items[0].distance_km));
+    assert.ok(Math.abs(json.items[1].distance_km - 55) < 3, String(json.items[1].distance_km));
+    assert.equal((await call('GET', '/hospitals/nearest?lat=23.6739&lon=86.9524&type=hospital&limit=1')).json.items[0].name, 'Dhanbad Hospital');
+    for (const bad of ['', 'lat=23', 'lat=91&lon=0', 'lat=&lon=', 'lat=1e1&lon=2', 'lat=1&lon=2&limit=0', 'lat=1&lon=2&type=x']) {
+        assert.equal((await call('GET', `/hospitals/nearest?${bad}`)).status, 400, bad);
     }
 });
 
@@ -149,14 +176,14 @@ test('original records are hidden from the public but kept for admins', async ()
     assert.equal((await call('GET', '/hospitals?q=Original')).json.total, 0);
     assert.equal((await call('GET', '/hospitals?listed=false')).status, 401);
     const { items } = (await call('GET', '/hospitals?listed=false', { token: 'admin-token' })).json;
-    assert.deepEqual(items.map((h) => [h.id, h.is_protected]), [['5', true]]);
+    assert.deepEqual(items.map((h) => [h.id, h.is_protected]), [['6', true], ['5', true]]);
 });
 
 test('original records cannot be changed or deleted', async () => {
     const token = 'admin-token';
     assert.equal((await call('DELETE', '/hospitals/5', { token })).status, 409);
     assert.equal((await call('PUT', '/hospitals/460', { token, body: valid })).status, 409);
-    assert.equal((await call('GET', '/hospitals?listed=false', { token })).json.total, 1);
+    assert.equal((await call('GET', '/hospitals?listed=false', { token })).json.total, 2);
 });
 
 test('invalid input is rejected with the field names', async () => {

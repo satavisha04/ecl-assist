@@ -112,4 +112,24 @@ function readListQuery(query) {
     return { search: `%${q.trim().replace(/[\\%_]/g, '\\$&')}%`, limit, offset };
 }
 
-module.exports = { validateHospital, isValidId, readListQuery };
+// Reads ?district= and ?type= (one or more types, separated by commas).
+// A missing filter is null, which the SQL treats as "any".
+function readHospitalFilters(query) {
+    const district = query.district || null;
+    if (district !== null && !Object.hasOwn(DISTRICT_STATES, district)) return { error: 'Unknown district' };
+    if (!query.type) return { district, types: null };
+    const types = typeof query.type === 'string' ? query.type.split(',') : [];
+    if (!types.length || !types.every((t) => FACILITY_TYPES.includes(t))) return { error: 'Unknown facility type' };
+    return { district, types };
+}
+
+function readPosition(query) {
+    const isNumber = (v) => typeof v === 'string' && /^-?[0-9]+(\.[0-9]+)?$/.test(v);
+    const latitude = Number(query.lat), longitude = Number(query.lon);
+    if (!isNumber(query.lat) || !isNumber(query.lon) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+        return { error: 'lat and lon must be valid coordinates' };
+    }
+    return { latitude, longitude };
+}
+
+module.exports = { validateHospital, isValidId, readListQuery, readHospitalFilters, readPosition };

@@ -3,7 +3,7 @@ const cors = require('cors');
 const path = require('path');
 const pool = require('./db');
 const { createRequireAdmin } = require('./auth');
-const { validateHospital, isValidId, readListQuery } = require('./validation');
+const { validateHospital, isValidId, readListQuery, readHospitalFilters, readPosition } = require('./validation');
 
 // Columns an admin can set, in the order used by the INSERT and UPDATE below.
 const EDITABLE = ['name', 'address', 'location', 'district', 'state', 'pincode', 'latitude', 'longitude',
@@ -50,14 +50,42 @@ function createApp({ requireAdmin = createRequireAdmin() } = {}) {
 
     app.get('/hospitals', adminForHidden, async (req, res) => {
         const { search, limit, offset, error } = readListQuery(req.query);
-        if (error) return res.status(400).json({ error });
-        const values = [req.query.listed !== 'false', search];
-        const where = `WHERE is_listed = $1 AND (name ILIKE $2 OR address ILIKE $2 OR location ILIKE $2)`;
+        const { district, types, error: filterError } = readHospitalFilters(req.query);
+        if (error || filterError) return res.status(400).json({ error: error || filterError });
+        const values = [req.query.listed !== 'false', search, district, types];
+        const where = `WHERE is_listed = $1
+            AND (name ILIKE $2 OR address ILIKE $2 OR location ILIKE $2 OR pincode ILIKE $2)
+            AND ($3::text IS NULL OR district = $3)
+            AND ($4::text[] IS NULL OR facility_type = ANY($4))`;
         const [items, total] = await Promise.all([
-            pool.query(`SELECT ${HOSPITAL_COLUMNS} FROM hospitals ${where} ORDER BY name, id LIMIT $3 OFFSET $4`, [...values, limit, offset]),
+            pool.query(`SELECT ${HOSPITAL_COLUMNS} FROM hospitals ${where}
+                ORDER BY (ownership = 'ECL') DESC NULLS LAST, name, id LIMIT $5 OFFSET $6`, [...values, limit, offset]),
             pool.query(`SELECT count(*)::int AS n FROM hospitals ${where}`, values)
         ]);
         res.json({ items: items.rows.map(present), total: total.rows[0].n });
+    });
+
+    // Straight-line distance (haversine). Facilities without coordinates are left out.
+    app.get('/hospitals/nearest', async (req, res) => {
+        const { latitude, longitude, error } = readPosition(req.query);
+        const { limit, error: limitError } = readListQuery({ limit: req.query.limit ?? '10' });
+        const { district, types, error: filterError } = readHospitalFilters(req.query);
+        if (error || limitError || filterError) return res.status(400).json({ error: error || limitError || filterError });
+        const result = await pool.query(
+            `SELECT ${HOSPITAL_COLUMNS},
+                    round((2 * 6371 * asin(sqrt(least(1,
+                        power(sin(radians(latitude - $1) / 2), 2)
+                        + cos(radians($1)) * cos(radians(latitude)) * power(sin(radians(longitude - $2) / 2), 2)
+                    ))))::numeric, 1)::float8 AS distance_km
+             FROM hospitals
+             WHERE is_listed AND latitude IS NOT NULL
+               AND ($3::text IS NULL OR district = $3)
+               AND ($4::text[] IS NULL OR facility_type = ANY($4))
+             ORDER BY distance_km, name, id
+             LIMIT $5`,
+            [latitude, longitude, district, types, limit]
+        );
+        res.json({ items: result.rows.map(present) });
     });
 
     app.post('/hospitals', requireAdmin, readHospital, async (req, res) => {

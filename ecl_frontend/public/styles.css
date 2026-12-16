@@ -252,6 +252,8 @@ footer {
     nav ul {
         margin-top: 1rem;
         justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px 0;
     }
     
     .hero h2 {
@@ -298,3 +300,5 @@ button.btn { border: none; cursor: pointer; font-size: 1rem; }
 .info-card h3 { color: #2471a3; }
 
 .data-note { font-size: 0.85rem; color: #666; margin-top: 0.5rem; }
+.emergency-note { text-align: center; margin-bottom: 1rem; }
+.emergency-note a { color: #c0392b; font-weight: bold; }

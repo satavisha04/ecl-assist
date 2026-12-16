@@ -35,8 +35,18 @@
       <h2 style="text-align: center;">Hospitals and Health Facilities</h2>
       <form id="hospitalSearch" class="search-bar">
         <input type="search" name="q" maxlength="100" placeholder="Search by name, town or address" aria-label="Search hospitals" />
+        <select name="district" aria-label="District"><option value="">All districts</option></select>
+        <select name="type" aria-label="Type of facility">
+          <option value="hospital,district_hospital,sub_district_hospital,nursing_home">Hospitals and nursing homes</option>
+          <option value="community_health_centre,primary_health_centre">Health centres (CHC, PHC)</option>
+          <option value="sub_centre">Health sub-centres</option>
+          <option value="clinic">Clinics</option>
+          <option value="">All facilities</option>
+        </select>
         <button type="submit" class="btn">Search</button>
+        <button type="button" class="btn btn-secondary" id="nearMe">Nearest to me</button>
       </form>
+      <p class="emergency-note">In an emergency call <a href="tel:112">112</a>, India's national emergency number.</p>
       <p id="hospitalStatus" role="status" style="text-align: center;"></p>
       <div id="hospitalList"></div>
       <p class="data-note" style="text-align: center;">

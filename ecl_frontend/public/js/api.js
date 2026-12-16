@@ -56,5 +56,18 @@ window.ECL = (function () {
   const fullAddress = (h) => [h.address, h.location, h.district, h.state, h.pincode]
     .reduce((text, part) => (!part || text.includes(part) ? text : text ? `${text}, ${part}` : part), '');
 
-  return { api, el, orMissing, fullAddress, FACILITY_TYPES, DISTRICTS };
+  // Asks the browser for the user's position. Rounded to about 100 m, which is
+  // precise enough to rank hospitals.
+  function getPosition() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) return reject(new Error('This browser cannot share your location. Please search by district.'));
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => resolve({ latitude: coords.latitude.toFixed(3), longitude: coords.longitude.toFixed(3) }),
+        () => reject(new Error('Your location is not available. Please allow location access, or search by district.')),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    });
+  }
+
+  return { api, el, orMissing, fullAddress, getPosition, FACILITY_TYPES, DISTRICTS };
 })();
