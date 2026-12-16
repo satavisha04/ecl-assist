@@ -1,0 +1,2 @@
+# Nothing in the backend may be served by Apache (secrets, source, backups).
+Require all denied

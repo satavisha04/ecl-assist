@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ECL Assist - Admin Panel</title>
+  <link rel="stylesheet" href="styles.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"/>
+  <style>
+    .admin-container { max-width: 1200px; margin: 2rem auto; padding: 0 20px; }
+    .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid #ddd; }
+    .admin-card { background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); padding: 1.5rem; margin-bottom: 2rem; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 600; }
+    .form-group input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; }
+    .form-actions { margin-top: 1.5rem; text-align: right; }
+    .data-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    .data-table th, .data-table td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+    .data-table th { background-color: #f5f5f5; font-weight: 600; }
+    .btn-danger { background-color: #e74c3c; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+    .btn-danger:hover { background-color: #c0392b; }
+    .btn { background-color: #3498db; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+    .btn:hover { background-color: #2980b9; }
+  </style>
+</head>
+
+<body>
+  <!-- Admin Header -->
+  <header style="background-color: #2c3e50; color: white; padding: 1rem 0;">
+    <div class="container">
+      <div class="header-content" style="justify-content: space-between;">
+        <div class="logo">
+          <img src="assets/logo.jpg" alt="ECL Logo" style="height: 40px;"/>
+          <div class="logo-text">
+            <h1 style="font-size: 1.3rem;">ECL Assist Admin Panel</h1>
+          </div>
+        </div>
+        <div>
+          <a href="index.html" class="btn" style="margin-right: 10px;">
+            <i class="fas fa-home"></i> Back to Site
+          </a>
+          <button class="btn-danger" id="logoutBtn">
+            <i class="fas fa-sign-out-alt"></i> Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Admin Main Content -->
+  <main class="admin-container">
+    <div class="admin-header">
+      <h2>Hospital Management</h2>
+      <button class="btn" id="addHospitalBtn">
+        <i class="fas fa-plus"></i> Add New Hospital
+      </button>
+    </div>
+
+    <!-- Add Hospital Form -->
+    <div class="admin-card" id="hospitalForm" style="display: none;">
+      <h3>Add Hospital</h3>
+      <form id="hospitalDataForm">
+        <div class="form-group">
+          <label for="hospitalName">Hospital Name</label>
+          <input type="text" id="hospitalName" required />
+        </div>
+        <div class="form-group">
+          <label for="hospitalLocation">Location</label>
+          <input type="text" id="hospitalLocation" required />
+        </div>
+        <div class="form-group">
+          <label for="hospitalBeds">Beds Available</label>
+          <input type="number" id="hospitalBeds" required />
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn" id="cancelFormBtn">Cancel</button>
+          <button type="submit" class="btn">Save Hospital</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Hospitals List -->
+    <div class="admin-card">
+      <h3>Hospital List</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Location</th>
+            <th>Beds</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="hospitalsTableBody">
+          <tr>
+            <td colspan="4" style="text-align: center;">Loading hospitals...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- ✅ Firebase + Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+    import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBRagKBXwNZVRG9ybXRD9cNI_yrbfr_gZc",
+      authDomain: "hospitaldb-8af6e.firebaseapp.com",
+      projectId: "hospitaldb-8af6e",
+      storageBucket: "hospitaldb-8af6e.appspot.com",
+      messagingSenderId: "367874392389",
+      appId: "1:367874392389:web:f050ecd4d7aaa6c51ebe2c",
+      measurementId: "G-SFB0768302"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    const hospitalCol = collection(db, 'hospitals');
+
+    // ✅ Check if logged in
+    onAuthStateChanged(auth, (user) => {
+      if (!user && !isLoggingOut) {
+        alert('Not authorized. Please login.');
+        window.location.href = 'login.html';
+      }
+    });
+
+    // ✅ Add Hospital
+    document.getElementById('hospitalDataForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('hospitalName').value;
+      const location = document.getElementById('hospitalLocation').value;
+      const beds = parseInt(document.getElementById('hospitalBeds').value);
+
+      try {
+        await addDoc(hospitalCol, { name, location, beds });
+        alert('Hospital added!');
+        document.getElementById('hospitalForm').style.display = 'none';
+        document.getElementById('hospitalDataForm').reset();
+      } catch (err) {
+        console.error(err);
+        alert('Error adding hospital.');
+      }
+    });
+
+    // ✅ Show/hide form
+    document.getElementById('addHospitalBtn').addEventListener('click', () => {
+      document.getElementById('hospitalForm').style.display = 'block';
+    });
+    document.getElementById('cancelFormBtn').addEventListener('click', () => {
+      document.getElementById('hospitalForm').style.display = 'none';
+    });
+
+    // ✅ Delete Hospital
+    window.deleteHospital = async (id) => {
+      if (!confirm('Are you sure?')) return;
+      try {
+        await deleteDoc(doc(db, 'hospitals', id));
+        alert('Deleted!');
+      } catch (err) {
+        console.error(err);
+        alert('Error deleting hospital.');
+      }
+    };
+
+    // ✅ Load Hospitals in Real-Time
+    const tableBody = document.getElementById('hospitalsTableBody');
+    onSnapshot(hospitalCol, (snapshot) => {
+      tableBody.innerHTML = '';
+      if (snapshot.empty) {
+        tableBody.innerHTML = `<tr><td colspan="4" style="text-align:center;">No hospitals yet.</td></tr>`;
+      } else {
+        snapshot.forEach(docSnap => {
+          const data = docSnap.data();
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>${data.name}</td>
+            <td>${data.location}</td>
+            <td>${data.beds}</td>
+            <td><button class="btn-danger" onclick="deleteHospital('${docSnap.id}')">Delete</button></td>
+          `;
+          tableBody.appendChild(row);
+        });
+      }
+    });
+
+    // ✅ Logout: sign out & redirect to homepage
+    let isLoggingOut = false;
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      isLoggingOut=true;
+      await signOut(auth);
+      localStorage.removeItem('adminToken');
+      window.location.href = 'index.html';
+    });
+  </script>
+</body>
+</html>

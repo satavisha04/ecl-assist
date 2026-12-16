@@ -1,0 +1,28 @@
+# Apache (XAMPP) rules for ECL Assist.
+# Only ecl_frontend/ is web content. Everything else in this folder (backend,
+# secrets, database backups, docs, .git) answers 403.
+Options -Indexes
+
+<IfModule !mod_rewrite.c>
+    # Fail closed: without mod_rewrite the allowlist below would not run.
+    Require all denied
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase "/ecl assist/"
+
+    # Project root opens the site.
+    RewriteRule ^$ ecl_frontend/public/index.html [R=302,L]
+
+    # Allowlist: refuse anything outside ecl_frontend/.
+    RewriteRule !^ecl_frontend/ - [F,L]
+
+    # Refuse dotfiles and dot-folders inside ecl_frontend/ too.
+    RewriteRule (^|/)\. - [F,L]
+</IfModule>
+
+# Second layer: sensitive file types are refused wherever they are.
+<FilesMatch "(?i)(^\.|^serviceAccountKey|^firebase\.json$|^package(-lock)?\.json$|\.(env|sql|dump|bak|log|pem|key|md)$)">
+    Require all denied
+</FilesMatch>

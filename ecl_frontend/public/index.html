@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECL Assist - Emergency & Medical Support</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        .hero {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .content-below-hero {
+            padding: 3rem 0;
+            background: white;
+        }
+
+        .admin-login-btn {
+            background: #e74c3c;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .admin-login-btn:hover {
+            background: #c0392b;
+        }
+        
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1002;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+        }
+        
+        .modal-content {
+            background-color: #fefefe;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 400px;
+            position: relative;
+        }
+        
+        .close-modal {
+            position: absolute;
+            right: 20px;
+            top: 10px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .login-form input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            box-sizing: border-box;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .login-form button {
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <img src="assets/logo.jpg" alt="ECL Logo">
+                    <div class="logo-text">
+                        <h1>ECL Assist</h1>
+                        <p>Emergency & Medical Support</p>
+                    </div>
+                </div>
+                <nav>
+                    <ul>
+                        <li><a href="index.html">Home</a></li>
+                        <li><a href="features.html">Features</a></li>
+                        <li><a href="emergency.html">Emergency</a></li>
+                        <li><a href="medical.html">Medical</a></li>
+                        <li><a href="about.html">About</a></li>
+                        <li><a href="login.html" class="admin-login-btn">Admin Login</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h2>Your Safety is Our Priority</h2>
+            <p>Access emergency contacts, medical assistance, and safety information instantly with ECL Assist.</p>
+            <a href="emergency.html" class="btn">Emergency Info</a>
+            <a href="medical.html" class="btn btn-secondary">Medical Help</a>
+        </div>
+    </section>
+    
+
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>Quick Links</h3>
+                    <ul>
+                        <li><a href="index.html">Home</a></li>
+                        <li><a href="features.html">Features</a></li>
+                        <li><a href="emergency.html">Emergency</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Contact</h3>
+                    <ul>
+                        <li>ECL Headquarters</li>
+                        <li>Sanctoria, West Bengal</li>
+                        <li>Phone: 0341-2526000</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="copyright">
+                <p>&copy; 2023 Eastern Coalfields Limited. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Chatbot -->
+    <div class="help-btn" id="chatbotBtn">
+        HELP
+    </div>
+    <div class="chatbot-container" id="chatbotContainer">
+        <div class="chatbot-header">
+            
+            <button class="close-chatbot" id="closeChatbot">&times;</button>
+        </div>
+        <iframe src="chatbot.html" style="flex: 1; border: none;"></iframe>
+    </div>
+    <script src="script.js"></script>
+    <script> fetchHospitals(); </script>
+    <script>
+        // Chatbot toggle
+        document.getElementById('chatbotBtn').addEventListener('click', () => {
+            document.getElementById('chatbotContainer').style.display = 'flex';
+        });
+        document.getElementById('closeChatbot').addEventListener('click', () => {
+            document.getElementById('chatbotContainer').style.display = 'none';
+        });
+        
+    </script>
+</body>
+</html>

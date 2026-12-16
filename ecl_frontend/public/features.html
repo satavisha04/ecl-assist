@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECL Assist - Features</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <img src="assets/logo.jpg" alt="ECL Logo">
+                    <div class="logo-text">
+                        <h1>ECL Assist</h1>
+                        <p>Emergency & Medical Support</p>
+                    </div>
+                </div>
+                <nav>
+                    <ul>
+                        <li><a href="index.html">Home</a></li>
+                        <li><a href="features.html">Features</a></li>
+                        <li><a href="emergency.html">Emergency</a></li>
+                        <li><a href="medical.html">Medical</a></li>
+                        <li><a href="about.html">About</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <section class="features" style="padding: 4rem 0;">
+        <div class="container">
+            <h2 style="text-align: center; margin-bottom: 2rem;">Features</h2>
+            <div class="features-grid">
+                <a href="emergency.html" class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-phone-alt"></i>
+                    </div>
+                    <h3>Emergency Contacts</h3>
+                    <p>Instant access to all emergency numbers.</p>
+                </a>
+                <a href="medical.html" class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-hospital"></i>
+                    </div>
+                    <h3>Hospital Locator</h3>
+                    <p>Find the nearest ECL hospital with contact details and addresses.</p>
+                </a>
+                <!-- Add 4 more feature cards -->
+            </div>
+        </div>
+    </section>
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>Quick Links</h3>
+                    <ul>
+                        <li><a href="index.html">Home</a></li>
+                        <li><a href="features.html">Features</a></li>
+                        <li><a href="emergency.html">Emergency</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Contact</h3>
+                    <ul>
+                        <li>ECL Headquarters</li>
+                        <li>Sanctoria, West Bengal</li>
+                        <li>Phone: 0341-2526000</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="copyright">
+                <p>&copy; 2023 Eastern Coalfields Limited. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Chatbot -->
+    <div class="help-btn" id="chatbotBtn">
+        HELP
+    </div>
+    <div class="chatbot-container" id="chatbotContainer">
+        <div class="chatbot-header">
+            <h3>ECL Assist Bot</h3>
+            <button class="close-chatbot" id="closeChatbot">&times;</button>
+        </div>
+        <iframe src="chatbot.html" style="flex: 1; border: none;"></iframe>
+    </div>
+
+    <script>
+        // Chatbot toggle
+        document.getElementById('chatbotBtn').addEventListener('click', () => {
+            document.getElementById('chatbotContainer').style.display = 'flex';
+        });
+        document.getElementById('closeChatbot').addEventListener('click', () => {
+            document.getElementById('chatbotContainer').style.display = 'none';
+        });
+    </script>
+</body>
+</html>

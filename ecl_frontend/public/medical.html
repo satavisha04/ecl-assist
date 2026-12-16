@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ECL Assist - Medical Help</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="header-content">
+        <div class="logo">
+          <img src="assets/logo.jpg" alt="ECL Logo" />
+          <div class="logo-text">
+            <h1>ECL Assist</h1>
+            <p>Emergency & Medical Support</p>
+          </div>
+        </div>
+        <nav>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="emergency.html">Emergency</a></li>
+            <li><a href="medical.html">Medical</a></li>
+            <li><a href="about.html">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <section style="padding: 4rem 0;">
+    <div class="container">
+      <h2 style="text-align: center;">ECL Hospital Network</h2>
+      <div id="hospitalList" style="margin-top: 2rem;"></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-section">
+          <h3>Quick Links</h3>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="emergency.html">Emergency</a></li>
+          </ul>
+        </div>
+        <div class="footer-section">
+          <h3>Contact</h3>
+          <ul>
+            <li>ECL Headquarters</li>
+            <li>Sanctoria, West Bengal</li>
+            <li>Phone: 0341-2526000</li>
+          </ul>
+        </div>
+      </div>
+      <div class="copyright">
+        <p>&copy; 2023 Eastern Coalfields Limited. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Chatbot -->
+  <div class="help-btn" id="chatbotBtn">HELP</div>
+  <div class="chatbot-container" id="chatbotContainer">
+    <div class="chatbot-header">
+      <h3>ECL Assist Bot</h3>
+      <button class="close-chatbot" id="closeChatbot">&times;</button>
+    </div>
+    <iframe src="chatbot.html" style="flex: 1; border: none;"></iframe>
+  </div>
+
+  <script>
+    // ✅ 1) Your Firebase config
+    const firebaseConfig = {
+    apiKey: "AIzaSyBRagKBXwNZVRG9ybXRD9cNI_yrbfr_gZc",
+    authDomain: "hospitaldb-8af6e.firebaseapp.com",
+    projectId: "hospitaldb-8af6e",
+    storageBucket: "hospitaldb-8af6e.appspot.com", // ✅ Corrected
+    messagingSenderId: "367874392389",
+    appId: "1:367874392389:web:f050ecd4d7aaa6c51ebe2c",
+    measurementId: "G-SFB0768302"
+    };
+
+    // ✅ 2) Init Firebase & Firestore
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // ✅ 3) Fetch hospitals from the PostgreSQL-backed API (GET /hospitals)
+    fetch('/hospitals')
+      .then((res) => res.json())
+      .then((hospitals) => {
+        const hospitalList = document.getElementById('hospitalList');
+        hospitalList.innerHTML = "";
+
+        hospitals.forEach((hospital) => {
+          const card = document.createElement('div');
+          card.style = "background: white; padding: 2rem; margin-bottom: 1rem; border-radius: 8px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);";
+          card.innerHTML = `
+            <h3 style="color: #3498db;">${hospital.name}</h3>
+            <p><strong>Beds:</strong> ${hospital.available_beds} available / ${hospital.total_beds} total</p>
+            <p><strong>Location:</strong> ${hospital.location || hospital.address}</p>
+          `;
+          hospitalList.appendChild(card);
+        });
+      })
+      .catch((error) => {
+        console.error("Error fetching hospitals: ", error);
+      });
+
+    // ✅ 4) Chatbot toggle
+    document.getElementById('chatbotBtn').addEventListener('click', () => {
+      document.getElementById('chatbotContainer').style.display = 'flex';
+    });
+    document.getElementById('closeChatbot').addEventListener('click', () => {
+      document.getElementById('chatbotContainer').style.display = 'none';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+# ---- Secrets: never commit ----
+.env
+.env.*
+!.env.example
+*serviceAccountKey*
+*service-account*.json
+*firebase-adminsdk*.json
+*.pem
+*.key
+*.p12
+*.pfx
+.pgpass
+pgpass.conf
+
+# ---- Database backups and data dumps (schema.sql IS tracked) ----
+backups/
+*.dump
+*.backup
+*.bak
+
+# ---- Raw datasets (large / separately licensed) ----
+datasets/raw/
+*.osm.pbf
+*.geojson
+hospital_directory.csv
+geocode_health_centre.csv
+wib-hospitals-all.csv
+india-osm-places-and-facilities-geojson.zip
+
+# ---- Dependencies ----
+node_modules/
+
+# ---- Logs, caches, build and test output ----
+*.log
+logs/
+.firebase/
+.cache/
+.npm/
+.eslintcache
+coverage/
+dist/
+build/
+tmp/
+temp/
+*.tmp
+*.pid
+
+# ---- Editors, tools, OS ----
+.vscode/
+.idea/
+*.swp
+*~
+.claude/settings.local.json
+.claude/worktrees/
+Thumbs.db
+Desktop.ini
+.DS_Store

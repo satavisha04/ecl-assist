@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ECL Assist - Emergency Info</title>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="header-content">
+        <div class="logo">
+          <img src="assets/logo.jpg" alt="ECL Logo"/>
+          <div class="logo-text">
+            <h1>ECL Assist</h1>
+            <p>Emergency & Medical Support</p>
+          </div>
+        </div>
+        <nav>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="emergency.html">Emergency</a></li>
+            <li><a href="medical.html">Medical</a></li>
+            <li><a href="about.html">About</a></li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <section class="emergency" style="padding: 4rem 0; background-color: #f5f5f5;">
+    <div class="container">
+      <h2 style="text-align: center; margin-bottom: 2rem;">Emergency Contacts</h2>
+      <div id="emergencyList" style="max-width: 800px; margin: 0 auto;"></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-section">
+          <h3>Quick Links</h3>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="emergency.html">Emergency</a></li>
+          </ul>
+        </div>
+        <div class="footer-section">
+          <h3>Contact</h3>
+          <ul>
+            <li>ECL Headquarters</li>
+            <li>Sanctoria, West Bengal</li>
+            <li>Phone: 0341-2526000</li>
+          </ul>
+        </div>
+      </div>
+      <div class="copyright">
+        <p>&copy; 2023 Eastern Coalfields Limited. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Chatbot -->
+  <div class="help-btn" id="chatbotBtn">HELP</div>
+  <div class="chatbot-container" id="chatbotContainer">
+    <div class="chatbot-header">
+      <h3>ECL Assist Bot</h3>
+      <button class="close-chatbot" id="closeChatbot">&times;</button>
+    </div>
+    <iframe src="chatbot.html" style="flex: 1; border: none;"></iframe>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+    apiKey: "AIzaSyBRagKBXwNZVRG9ybXRD9cNI_yrbfr_gZc",
+    authDomain: "hospitaldb-8af6e.firebaseapp.com",
+    projectId: "hospitaldb-8af6e",
+    storageBucket: "hospitaldb-8af6e.appspot.com", // ✅ Corrected
+    messagingSenderId: "367874392389",
+    appId: "1:367874392389:web:f050ecd4d7aaa6c51ebe2c",
+    measurementId: "G-SFB0768302"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    async function loadEmergencyContacts() {
+      const querySnapshot = await getDocs(collection(db, "EmergencyContacts"));
+      const container = document.getElementById("emergencyList");
+      container.innerHTML = ""; // clear
+
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        const card = document.createElement("div");
+        card.style.background = "white";
+        card.style.padding = "1.5rem";
+        card.style.marginBottom = "1rem";
+        card.style.borderRadius = "8px";
+        card.style.boxShadow = "0 3px 10px rgba(0,0,0,0.1)";
+
+        card.innerHTML = `
+          <h3 style="color: #e74c3c; margin-bottom: 0.5rem;">${data.Name}</h3>
+          <p><strong>Phone:</strong> ${data.Contact}</p>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    loadEmergencyContacts();
+  </script>
+
+  <script>
+    // Chatbot toggle
+    document.getElementById('chatbotBtn').addEventListener('click', () => {
+      document.getElementById('chatbotContainer').style.display = 'flex';
+    });
+    document.getElementById('closeChatbot').addEventListener('click', () => {
+      document.getElementById('chatbotContainer').style.display = 'none';
+    });
+  </script>
+</body>
+</html>

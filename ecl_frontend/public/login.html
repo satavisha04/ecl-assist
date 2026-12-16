@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ECL Assist - Admin Login</title>
+  <script type="module">
+    // Import Firebase SDK (v9 modular)
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
+
+    // ✅ TODO: Replace with your Firebase config
+    const firebaseConfig = {
+    apiKey: "AIzaSyBRagKBXwNZVRG9ybXRD9cNI_yrbfr_gZc",
+    authDomain: "hospitaldb-8af6e.firebaseapp.com",
+    projectId: "hospitaldb-8af6e",
+    storageBucket: "hospitaldb-8af6e.appspot.com", // ✅ Corrected
+    messagingSenderId: "367874392389",
+    appId: "1:367874392389:web:f050ecd4d7aaa6c51ebe2c",
+    measurementId: "G-SFB0768302"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    window.loginAdmin = async function() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+
+      if (!email || !password) {
+        alert('Please enter email and password.');
+        return;
+      }
+
+      try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+
+        // ✅ Get fresh ID token
+        const idToken = await userCredential.user.getIdToken(true);
+
+        // Store in localStorage
+        localStorage.setItem('adminToken', idToken);
+
+        // Optional: Check custom claim for admin (for debugging)
+        const tokenResult = await userCredential.user.getIdTokenResult();
+        console.log("Custom Claims:", tokenResult.claims);
+
+        if (tokenResult.claims.admin === true) {
+          // ✅ Redirect to admin panel
+          window.location.href = 'admin.html';
+        } else {
+          alert('Access denied. You are not an admin.');
+        }
+
+      } catch (error) {
+        console.error(error);
+        alert('Login failed: ' + error.message);
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .login-container {
+      background: white;
+      padding: 2rem;
+      border-radius: 8px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+      max-width: 400px;
+      width: 100%;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #2c3e50;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1a252f;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="login-container">
+    <h2>Admin Login</h2>
+    <div class="form-group">
+      <label for="email">Admin Email</label>
+      <input type="email" id="email" placeholder="Enter admin email" />
+    </div>
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="Enter password" />
+    </div>
+    <button onclick="loginAdmin()">Login</button>
+  </div>
+</body>
+</html>

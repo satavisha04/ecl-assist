@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About ECL Assist</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <img src="assets/logo.jpg" alt="ECL Logo">
+                    <div class="logo-text">
+                        <h1>ECL Assist</h1>
+                        <p>Emergency & Medical Support</p>
+                    </div>
+                </div>
+                <nav>
+                    <ul>
+                        <li><a href="index.html">Home</a></li>
+                        <li><a href="features.html">Features</a></li>
+                        <li><a href="emergency.html">Emergency</a></li>
+                        <li><a href="medical.html">Medical</a></li>
+                        <li><a href="about.html">About</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <section style="padding: 4rem 0; text-align: center;">
+        <div class="container">
+            <h2 style="margin-bottom: 1.5rem;">About ECL Assist</h2>
+            <div style="max-width: 800px; margin: 0 auto;">
+                <p style="margin-bottom: 1rem;">ECL Assist is a web platform designed to provide Eastern Coalfields Limited employees with instant access to emergency and medical assistance information.</p>
+                <p>Developed with input from mine workers, safety officers, and medical staff.</p>
+            </div>
+        </div>
+    </section>
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>Quick Links</h3>
+                    <ul>
+                        <li><a href="index.html">Home</a></li>
+                        <li><a href="features.html">Features</a></li>
+                        <li><a href="emergency.html">Emergency</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Contact</h3>
+                    <ul>
+                        <li>ECL Headquarters</li>
+                        <li>Sanctoria, West Bengal</li>
+                        <li>Phone: 0341-2526000</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="copyright">
+                <p>&copy; 2023 Eastern Coalfields Limited. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Chatbot -->
+    <div class="help-btn" id="chatbotBtn">
+        HELP
+    </div>
+    <div class="chatbot-container" id="chatbotContainer">
+        <div class="chatbot-header">
+            <h3>ECL Assist Bot</h3>
+            <button class="close-chatbot" id="closeChatbot">&times;</button>
+        </div>
+        <iframe src="chatbot.html" style="flex: 1; border: none;"></iframe>
+    </div>
+
+    <script>
+        // Chatbot toggle
+        document.getElementById('chatbotBtn').addEventListener('click', () => {
+            document.getElementById('chatbotContainer').style.display = 'flex';
+        });
+        document.getElementById('closeChatbot').addEventListener('click', () => {
+            document.getElementById('chatbotContainer').style.display = 'none';
+        });
+    </script>
+</body>
+</html>
