@@ -81,7 +81,7 @@ nav a[href*="about.html"] { border-bottom: 2px solid #e74c3c; }
 
 /* ===== Hero Section ===== */
 .hero {
-    background: linear-gradient(rgba(35, 35, 36, 0.7), rgba(78, 76, 91, 0.7)), url('../assets/hero1.jpg');
+    background: linear-gradient(rgba(35, 35, 36, 0.7), rgba(78, 76, 91, 0.7)), url('assets/hero1.jpg');
     background-size: cover;
     background-position: center;
     color: white;
@@ -264,3 +264,35 @@ footer {
     }
     
 }
+
+/* ===== Search and data cards ===== */
+button.btn { border: none; cursor: pointer; font-size: 1rem; }
+
+.search-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin: 1.5rem 0;
+}
+
+.search-bar input,
+.search-bar select {
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    font-size: 1rem;
+}
+
+.search-bar input[type="search"] { flex: 1 1 260px; }
+
+.info-card {
+    background: white;
+    padding: 1.5rem;
+    margin: 1rem auto;
+    max-width: 900px;
+    border-radius: 8px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+}
+
+.info-card h3 { color: #2471a3; }

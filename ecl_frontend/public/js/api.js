@@ -1,0 +1,49 @@
+// Shared helpers for every page that talks to the Express API.
+window.ECL = (function () {
+  // Express serves the pages itself on port 3000. When a page comes from
+  // XAMPP's Apache (port 80/443) the API is on port 3000 of the same machine.
+  const viaWebServer = ['', '80', '443'].includes(location.port);
+  const apiBase = viaWebServer ? `http://${location.hostname}:3000` : '';
+
+  async function api(path, { method = 'GET', body, token } = {}) {
+    const headers = {};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    let response;
+    try {
+      response = await fetch(apiBase + path, {
+        method, headers, body: body === undefined ? undefined : JSON.stringify(body)
+      });
+    } catch {
+      throw new Error('Cannot reach the ECL Assist server. Please check that it is running.');
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const details = Object.entries(data.fields || {}).map(([field, problem]) => `${field.replaceAll('_', ' ')} ${problem}`);
+      const error = new Error([data.error || 'Request failed', ...details].join('\n'));
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  }
+
+  // Builds an element. Text always goes in as text, never as HTML, so data from
+  // the database cannot inject markup.
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (value === undefined || value === null || value === false) continue;
+      if (key === 'class') node.className = value;
+      else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+      else node.setAttribute(key, value === true ? '' : value);
+    }
+    node.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false).map(toNode));
+    return node;
+  }
+  const toNode = (c) => (c instanceof Node ? c : document.createTextNode(String(c)));
+
+  const orMissing = (value) => (value === null || value === undefined || value === '' ? 'Not available' : value);
+
+  return { api, el, orMissing };
+})();

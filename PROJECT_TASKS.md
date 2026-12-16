@@ -13,7 +13,7 @@ Status values: `todo`, `in progress`, `blocked`, `done`.
 | 0 | Read-only audit, `schema.sql` baseline, `CLAUDE.md` rewrite | done | Routes checked with GET; schema has 7 tables and 3 views | `0c88a8f` | yes |
 | 1 | Protect secrets, root `.gitignore`, database backup, Git setup | done | 13 app URLs load and 19 sensitive URLs return 403 on a temporary Apache; backup readable, 459 hospital rows; no secret values in staged files | `0c88a8f` | yes |
 | 2 | Secure API: Firebase ID token + `admin` claim, validation, remove password login and `ADMIN_UID` | done | 8 automated API tests pass on a throwaway database (auth, forged tokens, CRUD, validation, protected records); live server still returns 459 rows. Not yet tested with a real admin login (needs the owner, in task 3) | `1e0b65e` | yes |
-| 3 | One hospital source: `admin.html` on the API, safe rendering, fix `/`, home page script and hero image, API access from Apache | todo | | | |
+| 3 | One hospital source: `admin.html` on the API, safe rendering, fix `/`, home page script and hero image, API access from Apache | done | 10 API tests pass; browser checks: list loads through Apache and Express, simulated admin can add, edit and delete, HTML in names stays inert, signed-out visitors are sent to login. Real admin login still to be done by the owner | pending | pending |
 | 4 | Hospital data: additive schema changes, import regional data next to the existing rows | todo | | | |
 | 5 | Hospital search, filter and nearest facility | todo | | | |
 | 6 | Emergency contacts in PostgreSQL; chatbot uses live data; fix chatbot matching | todo | | | |
@@ -34,8 +34,6 @@ Status values: `todo`, `in progress`, `blocked`, `done`.
 
 ## Open questions and blockers
 
-- The admin panel still writes to Firestore until task 3, so no page uses the new admin API yet.
-- Under Apache the pages load, but `medical.html` cannot reach the API, because it requests `/hospitals` from Apache instead of Express on port 3000. Planned in task 3.
 - Chatbot numbers 1800-123-4567 and 1800-765-4321 are unverified and look like placeholders.
 
 ## Official ECL information: research log (2026-12-16)

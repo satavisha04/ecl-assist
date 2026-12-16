@@ -69,7 +69,23 @@ after(async () => {
 test('anyone can list hospitals', async () => {
     const res = await call('GET', '/hospitals');
     assert.equal(res.status, 200);
-    assert.ok(res.json.some((h) => h.name === 'Original'));
+    assert.ok(res.json.items.some((h) => h.name === 'Original'));
+});
+
+test('the list can be searched and paged', async () => {
+    const found = await call('GET', '/hospitals?q=ORIG&limit=1');
+    assert.equal(found.json.total, 1);
+    assert.equal(found.json.items[0].is_protected, true);
+    assert.equal((await call('GET', '/hospitals?q=%25')).json.total, 0, '% is matched literally');
+    for (const bad of ['limit=0', 'limit=201', 'limit=x', 'offset=-1', 'q=a&q=b', `q=${'x'.repeat(101)}`]) {
+        assert.equal((await call('GET', `/hospitals?${bad}`)).status, 400, bad);
+    }
+});
+
+test('only the Apache origins may call the API from another site', async () => {
+    const origin = async (o) => (await fetch(`http://127.0.0.1:${server.address().port}/hospitals`, { headers: { Origin: o } })).headers.get('access-control-allow-origin');
+    assert.equal(await origin('http://localhost'), 'http://localhost');
+    assert.equal(await origin('https://evil.example'), null);
 });
 
 test('every write needs a verified admin', async () => {
@@ -126,7 +142,7 @@ test('original records cannot be changed or deleted', async () => {
     const token = 'admin-token';
     assert.equal((await call('DELETE', '/hospitals/5', { token })).status, 409);
     assert.equal((await call('PUT', '/hospitals/460', { token, body: valid })).status, 409);
-    assert.ok((await call('GET', '/hospitals')).json.some((h) => h.id === '5'));
+    assert.ok((await call('GET', '/hospitals')).json.items.some((h) => h.id === '5'));
 });
 
 test('invalid input is rejected with the field names', async () => {

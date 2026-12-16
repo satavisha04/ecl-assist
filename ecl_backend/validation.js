@@ -61,4 +61,21 @@ function validateHospital(input) {
 // PostgreSQL bigint ids, kept as strings.
 const isValidId = (id) => /^[1-9][0-9]{0,17}$/.test(id);
 
-module.exports = { validateHospital, isValidId };
+function readInteger(value, fallback, min, max) {
+    if (value === undefined) return fallback;
+    const number = Number(value);
+    return /^[0-9]+$/.test(value) && number >= min && number <= max ? number : null;
+}
+
+// Reads ?q=&limit=&offset= for list endpoints. `search` is an ILIKE pattern.
+function readListQuery(query) {
+    const q = query.q ?? '';
+    const limit = readInteger(query.limit, 50, 1, 200);
+    const offset = readInteger(query.offset, 0, 0, 1000000);
+    if (typeof q !== 'string' || q.length > 100 || q.includes('\0')) return { error: 'q must be text of at most 100 characters' };
+    if (limit === null) return { error: 'limit must be from 1 to 200' };
+    if (offset === null) return { error: 'offset must be 0 or more' };
+    return { search: `%${q.trim().replace(/[\\%_]/g, '\\$&')}%`, limit, offset };
+}
+
+module.exports = { validateHospital, isValidId, readListQuery };

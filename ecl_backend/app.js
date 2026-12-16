@@ -1,8 +1,9 @@
 const express = require('express');
+const cors = require('cors');
 const path = require('path');
 const pool = require('./db');
 const { createRequireAdmin } = require('./auth');
-const { validateHospital, isValidId } = require('./validation');
+const { validateHospital, isValidId, readListQuery } = require('./validation');
 
 const HOSPITAL_COLUMNS =
     'id, name, address, location, contact_number, total_beds, available_beds, status, created_at, updated_at';
@@ -12,6 +13,12 @@ function createApp({ requireAdmin = createRequireAdmin() } = {}) {
     const protectedMaxId = BigInt(process.env.PROTECTED_HOSPITAL_MAX_ID || 460);
 
     app.disable('x-powered-by');
+    // Pages opened through XAMPP's Apache (port 80) call this API cross-origin.
+    app.use(cors({
+        origin: (process.env.CORS_ORIGINS || 'http://localhost,http://127.0.0.1').split(',').map((o) => o.trim()),
+        methods: ['GET', 'POST', 'PUT', 'DELETE'],
+        allowedHeaders: ['Content-Type', 'Authorization']
+    }));
     app.use(express.json({ limit: '100kb' }));
     app.use(express.static(path.join(__dirname, '..', 'ecl_frontend')));
     app.get('/', (req, res) => res.redirect('/public/index.html'));
@@ -34,9 +41,17 @@ function createApp({ requireAdmin = createRequireAdmin() } = {}) {
         next();
     }
 
+    const present = (row) => ({ ...row, is_protected: BigInt(row.id) <= protectedMaxId });
+
     app.get('/hospitals', async (req, res) => {
-        const result = await pool.query(`SELECT ${HOSPITAL_COLUMNS} FROM hospitals ORDER BY id`);
-        res.json(result.rows);
+        const { search, limit, offset, error } = readListQuery(req.query);
+        if (error) return res.status(400).json({ error });
+        const where = `WHERE name ILIKE $1 OR address ILIKE $1 OR location ILIKE $1`;
+        const [items, total] = await Promise.all([
+            pool.query(`SELECT ${HOSPITAL_COLUMNS} FROM hospitals ${where} ORDER BY name, id LIMIT $2 OFFSET $3`, [search, limit, offset]),
+            pool.query(`SELECT count(*)::int AS n FROM hospitals ${where}`, [search])
+        ]);
+        res.json({ items: items.rows.map(present), total: total.rows[0].n });
     });
 
     app.post('/hospitals', requireAdmin, readHospital, async (req, res) => {
@@ -47,7 +62,7 @@ function createApp({ requireAdmin = createRequireAdmin() } = {}) {
              RETURNING ${HOSPITAL_COLUMNS}`,
             [h.name, h.address, h.location, h.contact_number, h.total_beds, h.available_beds, h.status]
         );
-        res.status(201).json(result.rows[0]);
+        res.status(201).json(present(result.rows[0]));
     });
 
     app.put('/hospitals/:id', requireAdmin, checkEditableId, readHospital, async (req, res) => {
@@ -61,7 +76,7 @@ function createApp({ requireAdmin = createRequireAdmin() } = {}) {
             [h.name, h.address, h.location, h.contact_number, h.total_beds, h.available_beds, h.status, req.params.id]
         );
         if (result.rowCount === 0) return res.status(404).json({ error: 'Hospital not found' });
-        res.json(result.rows[0]);
+        res.json(present(result.rows[0]));
     });
 
     app.delete('/hospitals/:id', requireAdmin, checkEditableId, async (req, res) => {

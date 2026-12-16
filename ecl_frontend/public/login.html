@@ -4,62 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>ECL Assist - Admin Login</title>
-  <script type="module">
-    // Import Firebase SDK (v9 modular)
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-auth.js";
-
-    // ✅ TODO: Replace with your Firebase config
-    const firebaseConfig = {
-    apiKey: "AIzaSyBRagKBXwNZVRG9ybXRD9cNI_yrbfr_gZc",
-    authDomain: "hospitaldb-8af6e.firebaseapp.com",
-    projectId: "hospitaldb-8af6e",
-    storageBucket: "hospitaldb-8af6e.appspot.com", // ✅ Corrected
-    messagingSenderId: "367874392389",
-    appId: "1:367874392389:web:f050ecd4d7aaa6c51ebe2c",
-    measurementId: "G-SFB0768302"
-    };
-
-    // Initialize Firebase
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-
-    window.loginAdmin = async function() {
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value.trim();
-
-      if (!email || !password) {
-        alert('Please enter email and password.');
-        return;
-      }
-
-      try {
-        const userCredential = await signInWithEmailAndPassword(auth, email, password);
-
-        // ✅ Get fresh ID token
-        const idToken = await userCredential.user.getIdToken(true);
-
-        // Store in localStorage
-        localStorage.setItem('adminToken', idToken);
-
-        // Optional: Check custom claim for admin (for debugging)
-        const tokenResult = await userCredential.user.getIdTokenResult();
-        console.log("Custom Claims:", tokenResult.claims);
-
-        if (tokenResult.claims.admin === true) {
-          // ✅ Redirect to admin panel
-          window.location.href = 'admin.html';
-        } else {
-          alert('Access denied. You are not an admin.');
-        }
-
-      } catch (error) {
-        console.error(error);
-        alert('Login failed: ' + error.message);
-      }
-    }
-  </script>
-
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -120,15 +64,34 @@
 <body>
   <div class="login-container">
     <h2>Admin Login</h2>
-    <div class="form-group">
-      <label for="email">Admin Email</label>
-      <input type="email" id="email" placeholder="Enter admin email" />
-    </div>
-    <div class="form-group">
-      <label for="password">Password</label>
-      <input type="password" id="password" placeholder="Enter password" />
-    </div>
-    <button onclick="loginAdmin()">Login</button>
+    <form id="loginForm">
+      <div class="form-group">
+        <label for="email">Admin Email</label>
+        <input type="email" id="email" autocomplete="username" required />
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" autocomplete="current-password" required />
+      </div>
+      <button type="submit">Login</button>
+      <p id="loginMessage" role="alert" style="color: #c0392b; margin-top: 1rem;"></p>
+    </form>
   </div>
+
+  <script type="module">
+    import { signInAdmin } from './js/firebase.js';
+
+    const message = document.getElementById('loginMessage');
+    document.getElementById('loginForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      message.textContent = 'Signing in...';
+      try {
+        await signInAdmin(document.getElementById('email').value.trim(), document.getElementById('password').value);
+        location.href = 'admin.html';
+      } catch (error) {
+        message.textContent = error.code ? 'Sign-in failed. Check your email and password.' : error.message;
+      }
+    });
+  </script>
 </body>
 </html>

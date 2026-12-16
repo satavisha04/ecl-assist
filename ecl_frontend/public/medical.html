@@ -5,8 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ECL Assist - Medical Help</title>
   <link rel="stylesheet" href="styles.css" />
-  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
 </head>
 <body>
   <header>
@@ -34,8 +32,14 @@
 
   <section style="padding: 4rem 0;">
     <div class="container">
-      <h2 style="text-align: center;">ECL Hospital Network</h2>
-      <div id="hospitalList" style="margin-top: 2rem;"></div>
+      <h2 style="text-align: center;">Hospitals and Health Facilities</h2>
+      <form id="hospitalSearch" class="search-bar">
+        <input type="search" name="q" maxlength="100" placeholder="Search by name, town or address" aria-label="Search hospitals" />
+        <button type="submit" class="btn">Search</button>
+      </form>
+      <p id="hospitalStatus" role="status" style="text-align: center;"></p>
+      <div id="hospitalList"></div>
+      <p style="text-align: center;"><button type="button" class="btn" id="loadMore" hidden>Show more</button></p>
     </div>
   </section>
 
@@ -76,44 +80,7 @@
   </div>
 
   <script>
-    // ✅ 1) Your Firebase config
-    const firebaseConfig = {
-    apiKey: "AIzaSyBRagKBXwNZVRG9ybXRD9cNI_yrbfr_gZc",
-    authDomain: "hospitaldb-8af6e.firebaseapp.com",
-    projectId: "hospitaldb-8af6e",
-    storageBucket: "hospitaldb-8af6e.appspot.com", // ✅ Corrected
-    messagingSenderId: "367874392389",
-    appId: "1:367874392389:web:f050ecd4d7aaa6c51ebe2c",
-    measurementId: "G-SFB0768302"
-    };
-
-    // ✅ 2) Init Firebase & Firestore
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
-
-    // ✅ 3) Fetch hospitals from the PostgreSQL-backed API (GET /hospitals)
-    fetch('/hospitals')
-      .then((res) => res.json())
-      .then((hospitals) => {
-        const hospitalList = document.getElementById('hospitalList');
-        hospitalList.innerHTML = "";
-
-        hospitals.forEach((hospital) => {
-          const card = document.createElement('div');
-          card.style = "background: white; padding: 2rem; margin-bottom: 1rem; border-radius: 8px; box-shadow: 0 3px 10px rgba(0,0,0,0.1);";
-          card.innerHTML = `
-            <h3 style="color: #3498db;">${hospital.name}</h3>
-            <p><strong>Beds:</strong> ${hospital.available_beds} available / ${hospital.total_beds} total</p>
-            <p><strong>Location:</strong> ${hospital.location || hospital.address}</p>
-          `;
-          hospitalList.appendChild(card);
-        });
-      })
-      .catch((error) => {
-        console.error("Error fetching hospitals: ", error);
-      });
-
-    // ✅ 4) Chatbot toggle
+    // Chatbot toggle
     document.getElementById('chatbotBtn').addEventListener('click', () => {
       document.getElementById('chatbotContainer').style.display = 'flex';
     });
@@ -121,5 +88,7 @@
       document.getElementById('chatbotContainer').style.display = 'none';
     });
   </script>
+  <script src="js/api.js"></script>
+  <script type="module" src="js/medical.js"></script>
 </body>
 </html>
