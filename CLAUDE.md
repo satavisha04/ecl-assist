@@ -17,11 +17,11 @@ HTML/CSS/vanilla JS  ->  Express REST API  ->  PostgreSQL (ecl_assist)
 
 Constraints: keep the frontend plain HTML/CSS/JS (no framework, no build step); parameterized SQL only; keep Firebase Auth; never invent bed counts, phone numbers or other medical data (store NULL, show "Not available").
 
-This is not a git repository. There are no tests and no linter.
+Git remote: private GitHub repo `satavisha04/ecl-assist`, branch `main`. `PROJECT_TASKS.md` tracks tasks; each one is tested, committed and pushed before the next starts. There is no linter.
 
 ## Layout
 
-- `ecl_backend/` - Express API: `server.js` (all routes), `db.js` (pg `Pool`), `schema.sql` (schema-only dump of the live database, the baseline), `setAdminClaim.js` (one-off: sets `{admin: true}` on a hard-coded UID).
+- `ecl_backend/` - Express API: `server.js` (starts the server), `app.js` (`createApp()`, all routes), `auth.js` (admin check), `validation.js`, `db.js` (loads `.env`, pg `Pool`), `test/`, `schema.sql` (schema-only dump of the live database, the baseline), `setAdminClaim.js` (one-off: sets `{admin: true}` on a hard-coded UID).
 - `ecl_frontend/public/` - the site, and the Firebase Hosting root.
 - `ecl_frontend/chatbot.html`, `ecl_frontend/script.js` - loose files outside `public/`; reachable only through Express.
 - Root `package.json` / `node_modules` - stray install containing only `pg`; the backend has its own copy.
@@ -30,25 +30,35 @@ This is not a git repository. There are no tests and no linter.
 
 ```
 cd ecl_backend
-npm start        # node server.js, port 3000 hard-coded (PORT in .env is ignored)
+npm start        # node server.js, PORT from .env or 3000
+npm test         # all tests
+node --test --test-name-pattern="invalid input" test/hospitals.test.js   # one test
 ```
 
-PostgreSQL 18 must be running on localhost:5432. `db.js` hard-codes user `postgres`, host, port and database; only `DB_PASSWORD` comes from `.env`.
+PostgreSQL 18 must be running on localhost:5432. Settings are listed in `.env.example`; only `DB_PASSWORD` is required. `DB_NAME` in `.env` is left over from MongoDB and is not used; the PostgreSQL override is `PG_DATABASE`.
 
-Express mounts the whole `ecl_frontend/` folder at the site root, so **pages live under `/public/`**: `http://localhost:3000/public/index.html`. `/index.html` is a 404, and so is `/` (its route sends a non-existent `homepage.html`).
+Tests create and drop a separate `ecl_assist_test` database from `schema.sql`, so keep that file current. They never write to `ecl_assist`.
+
+Express mounts the whole `ecl_frontend/` folder at the site root, so **pages live under `/public/`**: `http://localhost:3000/public/index.html`. `/` redirects there; `/index.html` is a 404.
 
 Firebase Hosting (`firebase deploy` from `ecl_frontend/`, project `hospitaldb-8af6e`) publishes only `public/`, at the root, with no API. `medical.html` therefore cannot load hospitals there. Paths differ between the two hosts: `styles.css` refers to `../assets/hero1.jpg`, which works on Hosting but 404s under Express.
 
-## API (`server.js`)
+## API (`app.js`)
 
 | Route | Behaviour | Auth |
 |---|---|---|
-| `GET /hospitals` | all rows from PostgreSQL, unpaginated | none |
-| `POST /hospitals` | insert `name`, `address`, `beds` (sets `available_beds = total_beds`) | `body.token === ADMIN_UID` |
-| `DELETE /hospitals/:id` | delete | `query.token === ADMIN_UID` |
-| `POST /admin/login` | signs in with the client Firebase SDK, returns the UID as the "token" | - |
+| `GET /hospitals` | all rows, unpaginated | none |
+| `POST /hospitals` | create; returns the new row (201) | admin |
+| `PUT /hospitals/:id` | replace all editable fields | admin |
+| `DELETE /hospitals/:id` | delete | admin |
 
-The `ADMIN_UID` check is a static identifier, not real authentication; it is due to be replaced by `firebase-admin` `verifyIdToken()` plus `decoded.admin === true`. There is no input validation. Firestore is imported and initialized here but no longer used. `pg` returns `bigint` ids and `count(*)` as strings.
+Admin routes need `Authorization: Bearer <Firebase ID token>`. `auth.js` verifies it with `firebase-admin` (project id only, no service account key) and requires `admin === true`: 401 for a missing or bad token, 403 for a non-admin. Sign-in happens in the browser through Firebase; the server never handles passwords.
+
+Body fields: `name`, `address`, `location`, `contact_number`, `total_beds`, `available_beds`, `status`. Validation failures return 400 with a `fields` object.
+
+**Original records are protected:** `PUT` and `DELETE` answer 409 for ids up to `PROTECTED_HOSPITAL_MAX_ID` (460, covering the 459 original rows). Do not lift this until the project owner has verified those rows and their replacement.
+
+`pg` returns `bigint` ids and `count(*)` as strings.
 
 ## Which page uses which data source
 
@@ -78,12 +88,12 @@ After changing the schema, regenerate `schema.sql` with `pg_dump --schema-only -
 - **No shared frontend code.** Header, nav, footer, chatbot toggle and `firebaseConfig` are copy-pasted per page, with three Firebase SDK versions (9.6.1, 9.22.0 compat, 9.22.2). A change to any of these must be repeated in every file.
 - **Two chatbots.** `ecl_frontend/chatbot.html` and `ecl_frontend/public/chatbot.html` differ only in the "nearest hospital" answer. The site's iframes load the `public/` one.
 - **Chatbot matching order.** The `hi` key matches inside words such as "which", so "which hospital is near me" returns the greeting.
-- `ecl_backend/script.js` is an unused, byte-identical copy of `ecl_frontend/script.js`. Both read `hospital.beds`, which the API does not return.
+- `ecl_backend/script.js` is an unused, byte-identical copy of `ecl_frontend/script.js`. Both target the old API (`hospital.beds`, `/admin/login`) and no longer work; no page uses their admin functions.
 - Pages render database values through `innerHTML` without escaping.
-- `mongodb`, `bcryptjs` and `cors` are installed but unused.
+- `mongodb`, `bcryptjs`, `cors` and the client `firebase` package are installed in the backend but unused.
 
 ## Secrets
 
-`ecl_backend/.env` (database password, legacy MongoDB URI) and `ecl_backend/serviceAccountKey.json.json` (Firebase Admin key) are live credentials. Never print, quote or commit them. `ecl_backend/.gitignore` covers both; there is no root `.gitignore`. The Firebase web `apiKey` in the pages is public by design.
+`ecl_backend/.env` (database password, legacy MongoDB URI) and `ecl_backend/serviceAccountKey.json.json` (Firebase Admin key) are live credentials. Never print, quote or commit them. The root `.gitignore` covers both, plus database backups. The Firebase web `apiKey` in the pages is public by design.
 
-The project sits inside XAMPP's `htdocs`, whose Apache config serves that whole folder. **If Apache is started, both secret files become downloadable over HTTP.** Express does not expose them. Do not start Apache while the project is here.
+The project sits inside XAMPP's `htdocs`. The root `.htaccess` lets Apache serve only `ecl_frontend/` and answers 403 for everything else; `ecl_backend/.htaccess` is a second layer. Keep both. Its `RewriteBase` contains the folder name, so update it if the folder is renamed. Under Apache the pages load but the API does not (it is on port 3000).

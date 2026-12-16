@@ -1,0 +1,157 @@
+// API tests. They run against a throwaway database built from schema.sql, so the
+// real ecl_assist database is never written to.
+const TEST_DB = 'ecl_assist_test';
+process.env.PG_DATABASE = TEST_DB;
+process.env.PROTECTED_HOSPITAL_MAX_ID = '460';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { Client } = require('pg');
+const pool = require('../db');
+const { createApp } = require('../app');
+const { createRequireAdmin } = require('../auth');
+
+const users = { 'admin-token': { uid: 'a', admin: true }, 'user-token': { uid: 'b' }, 'string-claim': { uid: 'c', admin: 'true' } };
+const fakeVerify = async (token) => {
+    if (!users[token]) throw new Error('bad token');
+    return users[token];
+};
+
+let server, realServer;
+const listen = (app) => new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+
+async function asPostgres(sql) {
+    const { user, host, password, port } = pool.options;
+    const client = new Client({ user, host, password, port, database: 'postgres' });
+    await client.connect();
+    try { for (const s of sql) await client.query(s); } finally { await client.end(); }
+}
+
+async function call(method, url, { token, body, raw, on = server } = {}) {
+    const res = await fetch(`http://127.0.0.1:${on.address().port}${url}`, {
+        method,
+        redirect: 'manual',
+        headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+        body: raw ?? (body && JSON.stringify(body))
+    });
+    const text = await res.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch { /* not JSON */ }
+    return { status: res.status, json, headers: res.headers };
+}
+
+const valid = { name: 'Test Hospital', address: 'Asansol', total_beds: 10, available_beds: 4 };
+
+before(async () => {
+    await asPostgres([`DROP DATABASE IF EXISTS ${TEST_DB}`, `CREATE DATABASE ${TEST_DB}`]);
+    const schema = fs.readFileSync(path.join(__dirname, '..', 'schema.sql'), 'utf8').replace(/^\\.*$/gm, '');
+    const client = await pool.connect();
+    const { rows } = await client.query('SELECT current_database() AS db');
+    assert.equal(rows[0].db, TEST_DB, 'refusing to run against any other database');
+    await client.query(schema);
+    await client.query(`INSERT INTO public.hospitals (id, name, address) VALUES (5, 'Original', 'Delhi')`);
+    await client.query(`SELECT setval('public.hospitals_id_seq', 460)`);
+    client.release(true); // schema.sql clears search_path on this connection
+    server = await listen(createApp({ requireAdmin: createRequireAdmin(fakeVerify) }));
+    realServer = await listen(createApp()); // uses real Firebase verification
+});
+
+after(async () => {
+    server?.close();
+    realServer?.close();
+    await pool.end();
+    await asPostgres([`DROP DATABASE IF EXISTS ${TEST_DB}`]);
+});
+
+test('anyone can list hospitals', async () => {
+    const res = await call('GET', '/hospitals');
+    assert.equal(res.status, 200);
+    assert.ok(res.json.some((h) => h.name === 'Original'));
+});
+
+test('every write needs a verified admin', async () => {
+    for (const [method, url] of [['POST', '/hospitals'], ['PUT', '/hospitals/999'], ['DELETE', '/hospitals/999']]) {
+        assert.equal((await call(method, url, { body: valid })).status, 401, `${method} without token`);
+        assert.equal((await call(method, url, { body: valid, token: 'nope' })).status, 401, `${method} bad token`);
+        assert.equal((await call(method, url, { body: valid, token: 'user-token' })).status, 403, `${method} non-admin`);
+        assert.equal((await call(method, url, { body: valid, token: 'string-claim' })).status, 403, `${method} claim not true`);
+    }
+});
+
+test('the old UID token and login route no longer work', async () => {
+    const uid = 'iX4sU5eSyiSr5g6RHY4x57fDbrc2';
+    assert.equal((await call('POST', '/hospitals', { body: { ...valid, token: uid } })).status, 401);
+    assert.equal((await call('DELETE', `/hospitals/999?token=${uid}`)).status, 401);
+    assert.equal((await call('POST', '/admin/login', { body: { email: 'a@b.c', password: 'x' } })).status, 404);
+});
+
+test('real Firebase verification rejects forged tokens', async () => {
+    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const now = Math.floor(Date.now() / 1000);
+    const claims = {
+        iss: 'https://securetoken.google.com/hospitaldb-8af6e', aud: 'hospitaldb-8af6e',
+        sub: 'attacker', auth_time: now, iat: now, exp: now + 3600, admin: true
+    };
+    const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const signed = `${b64({ alg: 'RS256', kid: 'forged', typ: 'JWT' })}.${b64(claims)}`;
+    const forged = `${signed}.${crypto.sign('RSA-SHA256', Buffer.from(signed), privateKey).toString('base64url')}`;
+    const unsigned = `${b64({ alg: 'none', typ: 'JWT' })}.${b64(claims)}.`;
+    for (const token of ['garbage', forged, unsigned]) {
+        assert.equal((await call('POST', '/hospitals', { body: valid, token, on: realServer })).status, 401);
+    }
+});
+
+test('an admin can create, update and delete a hospital', async () => {
+    const token = 'admin-token';
+    const created = await call('POST', '/hospitals', { token, body: { ...valid, name: "  O'Brien; DROP TABLE hospitals;--  " } });
+    assert.equal(created.status, 201);
+    assert.equal(created.json.name, "O'Brien; DROP TABLE hospitals;--");
+    assert.equal(created.json.available_beds, 4);
+
+    const url = `/hospitals/${created.json.id}`;
+    const updated = await call('PUT', url, { token, body: { ...valid, name: 'Renamed', status: 'limited' } });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.json.name, 'Renamed');
+    assert.ok(updated.json.updated_at > created.json.updated_at);
+
+    assert.equal((await call('DELETE', url, { token })).status, 200);
+    assert.equal((await call('DELETE', url, { token })).status, 404);
+    assert.equal((await call('PUT', url, { token, body: valid })).status, 404);
+});
+
+test('original records cannot be changed or deleted', async () => {
+    const token = 'admin-token';
+    assert.equal((await call('DELETE', '/hospitals/5', { token })).status, 409);
+    assert.equal((await call('PUT', '/hospitals/460', { token, body: valid })).status, 409);
+    assert.ok((await call('GET', '/hospitals')).json.some((h) => h.id === '5'));
+});
+
+test('invalid input is rejected with the field names', async () => {
+    const token = 'admin-token';
+    const cases = [
+        [{ name: '   ' }, 'name'], [{ name: undefined }, 'name'], [{ name: 'x'.repeat(201) }, 'name'], [{ name: { a: 1 } }, 'name'],
+        [{ address: '' }, 'address'], [{ total_beds: -1 }, 'total_beds'], [{ total_beds: '10' }, 'total_beds'],
+        [{ total_beds: 1.5 }, 'total_beds'], [{ available_beds: 11 }, 'available_beds'],
+        [{ contact_number: '<script>' }, 'contact_number'], [{ status: 'open' }, 'status']
+    ];
+    for (const [change, field] of cases) {
+        const res = await call('POST', '/hospitals', { token, body: { ...valid, ...change } });
+        assert.equal(res.status, 400, JSON.stringify(change));
+        assert.ok(res.json.fields[field], `expected an error for ${field}`);
+    }
+    for (const id of ['abc', '0', '-1', '1.5', '9'.repeat(30)]) {
+        assert.equal((await call('DELETE', `/hospitals/${id}`, { token })).status, 400, id);
+    }
+    assert.equal((await call('POST', '/hospitals', { token, raw: '{bad' })).status, 400);
+    assert.equal((await call('POST', '/hospitals', { token })).status, 400);
+});
+
+test('/ opens the home page', async () => {
+    const res = await call('GET', '/');
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get('location'), '/public/index.html');
+    assert.equal((await call('GET', '/public/index.html')).status, 200);
+});

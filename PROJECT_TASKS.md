@@ -10,9 +10,9 @@ Status values: `todo`, `in progress`, `blocked`, `done`.
 
 | # | Task | Status | Tests | Commit | Pushed |
 |---|---|---|---|---|---|
-| 0 | Read-only audit, `schema.sql` baseline, `CLAUDE.md` rewrite | done | Routes checked with GET; schema has 7 tables and 3 views | `0c88a8f` | no |
-| 1 | Protect secrets, root `.gitignore`, database backup, Git setup | done locally | 13 app URLs load and 19 sensitive URLs return 403 on a temporary Apache; backup readable, 459 hospital rows; no secret values in staged files | `0c88a8f` | **blocked:** no GitHub repository exists |
-| 2 | Secure API: Firebase ID token + `admin` claim, validation, remove password login and `ADMIN_UID` | todo | | | |
+| 0 | Read-only audit, `schema.sql` baseline, `CLAUDE.md` rewrite | done | Routes checked with GET; schema has 7 tables and 3 views | `0c88a8f` | yes |
+| 1 | Protect secrets, root `.gitignore`, database backup, Git setup | done | 13 app URLs load and 19 sensitive URLs return 403 on a temporary Apache; backup readable, 459 hospital rows; no secret values in staged files | `0c88a8f` | yes |
+| 2 | Secure API: Firebase ID token + `admin` claim, validation, remove password login and `ADMIN_UID` | done | 8 automated API tests pass on a throwaway database (auth, forged tokens, CRUD, validation, protected records); live server still returns 459 rows. Not yet tested with a real admin login (needs the owner, in task 3) | pending | pending |
 | 3 | One hospital source: `admin.html` on the API, safe rendering, fix `/`, home page script and hero image, API access from Apache | todo | | | |
 | 4 | Hospital data: additive schema changes, import regional data next to the existing rows | todo | | | |
 | 5 | Hospital search, filter and nearest facility | todo | | | |
@@ -34,7 +34,7 @@ Status values: `todo`, `in progress`, `blocked`, `done`.
 
 ## Open questions and blockers
 
-- No ECL Assist repository was found on the connected GitHub account.
+- The admin panel still writes to Firestore until task 3, so no page uses the new admin API yet.
 - Under Apache the pages load, but `medical.html` cannot reach the API, because it requests `/hospitals` from Apache instead of Express on port 3000. Planned in task 3.
 - Chatbot numbers 1800-123-4567 and 1800-765-4321 are unverified and look like placeholders.
 
