@@ -53,6 +53,31 @@ function readCoordinate(body, field, limit, errors) {
     return value;
 }
 
+const isPhone = (text) => /^[0-9+()\-\/, ]+$/.test(text) && /[0-9]/.test(text);
+
+function readFlag(body, field, fallback, errors) {
+    const value = body[field] ?? fallback;
+    if (typeof value !== 'boolean') errors[field] = 'must be true or false';
+    return value;
+}
+
+// Returns { contact, errors }; errors is null when the input is valid.
+function validateContact(input) {
+    const body = input && typeof input === 'object' ? input : {};
+    const errors = {};
+    const contact = {
+        name: readText(body, 'name', { required: true, max: 120 }, errors),
+        department: readText(body, 'department', { max: 120 }, errors),
+        phone: readText(body, 'phone', { required: true, max: 30 }, errors),
+        contact_type: readText(body, 'contact_type', { max: 50 }, errors),
+        source: readText(body, 'source', { max: 200 }, errors),
+        available: readFlag(body, 'available', true, errors),
+        is_verified: readFlag(body, 'is_verified', false, errors)
+    };
+    if (contact.phone && !isPhone(contact.phone)) errors.phone = 'must be a phone number';
+    return { contact, errors: Object.keys(errors).length ? errors : null };
+}
+
 // Returns { hospital, errors }; errors is null when the input is valid.
 function validateHospital(input) {
     const body = input && typeof input === 'object' ? input : {};
@@ -72,15 +97,14 @@ function validateHospital(input) {
         total_beds: readBeds(body, 'total_beds', errors),
         available_beds: readBeds(body, 'available_beds', errors),
         status: readChoice(body, 'status', HOSPITAL_STATUSES, errors),
-        is_verified: body.is_verified ?? false
+        is_verified: readFlag(body, 'is_verified', false, errors)
     };
     hospital.state = DISTRICT_STATES[hospital.district] || null;
 
-    if (hospital.contact_number && !/^[0-9+()\-\/, ]+$/.test(hospital.contact_number)) {
+    if (hospital.contact_number && !isPhone(hospital.contact_number)) {
         errors.contact_number = 'must be a phone number';
     }
     if (hospital.pincode && !/^[1-9][0-9]{5}$/.test(hospital.pincode)) errors.pincode = 'must be 6 digits';
-    if (typeof hospital.is_verified !== 'boolean') errors.is_verified = 'must be true or false';
     if (!errors.latitude && !errors.longitude && (hospital.latitude === null) !== (hospital.longitude === null)) {
         errors.latitude = 'and longitude must be given together';
     }
@@ -132,4 +156,4 @@ function readPosition(query) {
     return { latitude, longitude };
 }
 
-module.exports = { validateHospital, isValidId, readListQuery, readHospitalFilters, readPosition };
+module.exports = { validateHospital, validateContact, isValidId, readListQuery, readHospitalFilters, readPosition };

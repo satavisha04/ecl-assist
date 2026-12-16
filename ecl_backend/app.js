@@ -3,12 +3,15 @@ const cors = require('cors');
 const path = require('path');
 const pool = require('./db');
 const { createRequireAdmin } = require('./auth');
-const { validateHospital, isValidId, readListQuery, readHospitalFilters, readPosition } = require('./validation');
+const { validateHospital, validateContact, isValidId, readListQuery, readHospitalFilters, readPosition } = require('./validation');
 
 // Columns an admin can set, in the order used by the INSERT and UPDATE below.
 const EDITABLE = ['name', 'address', 'location', 'district', 'state', 'pincode', 'latitude', 'longitude',
     'contact_number', 'facility_type', 'ownership', 'total_beds', 'available_beds', 'status', 'is_verified'];
 const HOSPITAL_COLUMNS = ['id', ...EDITABLE, 'source', 'source_note', 'created_at', 'updated_at'].join(', ');
+
+const CONTACT_EDITABLE = ['name', 'department', 'phone', 'contact_type', 'source', 'available', 'is_verified'];
+const CONTACT_COLUMNS = ['id', ...CONTACT_EDITABLE, 'updated_at'].join(', ');
 
 function createApp({ requireAdmin = createRequireAdmin() } = {}) {
     const app = express();
@@ -113,6 +116,60 @@ function createApp({ requireAdmin = createRequireAdmin() } = {}) {
     app.delete('/hospitals/:id', requireAdmin, checkEditableId, async (req, res) => {
         const result = await pool.query('DELETE FROM hospitals WHERE id = $1', [req.params.id]);
         if (result.rowCount === 0) return res.status(404).json({ error: 'Hospital not found' });
+        res.json({ success: true });
+    });
+
+    // Emergency contacts. Verified numbers come first. ?listed=false shows the
+    // ones an admin has hidden.
+    function readContact(req, res, next) {
+        if (req.params.id !== undefined && !isValidId(req.params.id)) {
+            return res.status(400).json({ error: 'Invalid contact id' });
+        }
+        if (req.method === 'DELETE') return next();
+        const { contact, errors } = validateContact(req.body);
+        if (errors) return res.status(400).json({ error: 'Invalid contact details', fields: errors });
+        req.contact = contact;
+        next();
+    }
+
+    app.get('/emergency-contacts', adminForHidden, async (req, res) => {
+        const { search, limit, offset, error } = readListQuery(req.query);
+        if (error) return res.status(400).json({ error });
+        const values = [req.query.listed !== 'false', search];
+        const where = 'WHERE available = $1 AND (name ILIKE $2 OR department ILIKE $2 OR phone ILIKE $2)';
+        const [items, total] = await Promise.all([
+            pool.query(`SELECT ${CONTACT_COLUMNS} FROM emergency_contacts ${where}
+                ORDER BY is_verified DESC, id LIMIT $3 OFFSET $4`, [...values, limit, offset]),
+            pool.query(`SELECT count(*)::int AS n FROM emergency_contacts ${where}`, values)
+        ]);
+        res.json({ items: items.rows, total: total.rows[0].n });
+    });
+
+    app.post('/emergency-contacts', requireAdmin, readContact, async (req, res) => {
+        const result = await pool.query(
+            `INSERT INTO emergency_contacts (${CONTACT_EDITABLE.join(', ')})
+             VALUES (${CONTACT_EDITABLE.map((_, i) => `$${i + 1}`).join(', ')})
+             RETURNING ${CONTACT_COLUMNS}`,
+            CONTACT_EDITABLE.map((column) => req.contact[column])
+        );
+        res.status(201).json(result.rows[0]);
+    });
+
+    app.put('/emergency-contacts/:id', requireAdmin, readContact, async (req, res) => {
+        const result = await pool.query(
+            `UPDATE emergency_contacts
+             SET ${CONTACT_EDITABLE.map((column, i) => `${column} = $${i + 1}`).join(', ')}, updated_at = CURRENT_TIMESTAMP
+             WHERE id = $${CONTACT_EDITABLE.length + 1}
+             RETURNING ${CONTACT_COLUMNS}`,
+            [...CONTACT_EDITABLE.map((column) => req.contact[column]), req.params.id]
+        );
+        if (result.rowCount === 0) return res.status(404).json({ error: 'Contact not found' });
+        res.json(result.rows[0]);
+    });
+
+    app.delete('/emergency-contacts/:id', requireAdmin, readContact, async (req, res) => {
+        const result = await pool.query('DELETE FROM emergency_contacts WHERE id = $1', [req.params.id]);
+        if (result.rowCount === 0) return res.status(404).json({ error: 'Contact not found' });
         res.json({ success: true });
     });
 

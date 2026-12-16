@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict uOlbEwVRy1l5A9ISH58SzETe680KLcd5xCXbtq61CU4YTzheYhJbQUb28NITP0I
+\restrict Zhnfyxvu2vVLfiQLo1kR0uGAftC2BH7uSEC24epm6xl968fh3SuvgBI9T2n5L2w
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -68,7 +68,10 @@ CREATE TABLE public.emergency_contacts (
     phone character varying(30) NOT NULL,
     contact_type character varying(50),
     available boolean DEFAULT true NOT NULL,
-    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+    created_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    source character varying(200),
+    is_verified boolean DEFAULT false NOT NULL,
+    updated_at timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
 );
 
 
@@ -634,5 +637,5 @@ ALTER TABLE ONLY public.medical_requests
 -- PostgreSQL database dump complete
 --
 
-\unrestrict uOlbEwVRy1l5A9ISH58SzETe680KLcd5xCXbtq61CU4YTzheYhJbQUb28NITP0I
+\unrestrict Zhnfyxvu2vVLfiQLo1kR0uGAftC2BH7uSEC24epm6xl968fh3SuvgBI9T2n5L2w
 

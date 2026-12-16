@@ -28,6 +28,24 @@ const HOSPITAL_COLUMNS = [
   ['Verified', (h) => (h.is_verified ? 'Yes' : 'No')]
 ];
 
+const CONTACT_FIELDS = [
+  { name: 'name', label: 'Name', required: true, maxlength: 120 },
+  { name: 'phone', label: 'Phone', required: true, maxlength: 30 },
+  { name: 'department', label: 'Department', maxlength: 120 },
+  { name: 'contact_type', label: 'Type (for example ecl, ambulance, national)', maxlength: 50 },
+  { name: 'source', label: 'Where this number comes from', maxlength: 200 },
+  { name: 'is_verified', label: 'Verified with an official source', options: ['false', 'true'], labels: { false: 'No', true: 'Yes' }, boolean: true },
+  { name: 'available', label: 'Show on the site', options: ['true', 'false'], labels: { true: 'Yes', false: 'No' }, boolean: true }
+];
+
+const CONTACT_COLUMNS = [
+  ['Name', (c) => c.name],
+  ['Phone', (c) => c.phone],
+  ['Department', (c) => c.department],
+  ['Source', (c) => c.source],
+  ['Verified', (c) => (c.is_verified ? 'Yes' : 'No')]
+];
+
 // One list with search, paging and an add/edit form, for any API collection
 // that answers GET with { items, total }.
 function createPanel({ mount, title, noun, path, fields, columns, views }) {
@@ -159,6 +177,8 @@ watchAdmin((isAdmin) => {
   main.replaceChildren();
   createPanel({ mount: main, title: 'Hospitals', noun: 'hospital', path: '/hospitals', fields: HOSPITAL_FIELDS, columns: HOSPITAL_COLUMNS,
     views: { '': 'Hospitals shown on the site', listed: 'Original 459 records (hidden, protected)' } });
+  createPanel({ mount: main, title: 'Emergency contacts', noun: 'contact', path: '/emergency-contacts', fields: CONTACT_FIELDS, columns: CONTACT_COLUMNS,
+    views: { '': 'Contacts shown on the site', listed: 'Hidden contacts' } });
 });
 
 document.getElementById('logoutBtn').addEventListener('click', signOutAdmin);

@@ -26,3 +26,10 @@ Options -Indexes
 <FilesMatch "(?i)(^\.|^serviceAccountKey|^firebase\.json$|^package(-lock)?\.json$|\.(env|sql|dump|bak|log|pem|key|md)$)">
     Require all denied
 </FilesMatch>
+
+# Browsers must check for a newer copy, so corrected contacts and pages show at once.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|js|css)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

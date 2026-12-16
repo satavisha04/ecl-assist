@@ -33,7 +33,9 @@
   <section class="emergency" style="padding: 4rem 0; background-color: #f5f5f5;">
     <div class="container">
       <h2 style="text-align: center; margin-bottom: 2rem;">Emergency Contacts</h2>
-      <div id="emergencyList" style="max-width: 800px; margin: 0 auto;"></div>
+      <p class="emergency-note" style="font-size: 1.3rem;">In an emergency call <a href="tel:112">112</a>, India's national emergency number.</p>
+      <p id="emergencyStatus" role="status" style="text-align: center;">Loading contacts...</p>
+      <div id="emergencyList"></div>
     </div>
   </section>
 
@@ -73,49 +75,8 @@
     <iframe src="chatbot.html" style="flex: 1; border: none;"></iframe>
   </div>
 
-  <!-- Firebase SDK -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js";
-    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore.js";
-
-    const firebaseConfig = {
-    apiKey: "AIzaSyBRagKBXwNZVRG9ybXRD9cNI_yrbfr_gZc",
-    authDomain: "hospitaldb-8af6e.firebaseapp.com",
-    projectId: "hospitaldb-8af6e",
-    storageBucket: "hospitaldb-8af6e.appspot.com", // ✅ Corrected
-    messagingSenderId: "367874392389",
-    appId: "1:367874392389:web:f050ecd4d7aaa6c51ebe2c",
-    measurementId: "G-SFB0768302"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    async function loadEmergencyContacts() {
-      const querySnapshot = await getDocs(collection(db, "EmergencyContacts"));
-      const container = document.getElementById("emergencyList");
-      container.innerHTML = ""; // clear
-
-      querySnapshot.forEach((doc) => {
-        const data = doc.data();
-        const card = document.createElement("div");
-        card.style.background = "white";
-        card.style.padding = "1.5rem";
-        card.style.marginBottom = "1rem";
-        card.style.borderRadius = "8px";
-        card.style.boxShadow = "0 3px 10px rgba(0,0,0,0.1)";
-
-        card.innerHTML = `
-          <h3 style="color: #e74c3c; margin-bottom: 0.5rem;">${data.Name}</h3>
-          <p><strong>Phone:</strong> ${data.Contact}</p>
-        `;
-
-        container.appendChild(card);
-      });
-    }
-
-    loadEmergencyContacts();
-  </script>
+  <script src="js/api.js"></script>
+  <script type="module" src="js/emergency.js"></script>
 
   <script>
     // Chatbot toggle

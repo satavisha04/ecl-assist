@@ -53,8 +53,13 @@ window.ECL = (function () {
   const DISTRICTS = ['Bankura', 'Bardhaman', 'Birbhum', 'Deoghar', 'Dhanbad', 'Dumka', 'Godda', 'Jamtara', 'Pakur', 'Purulia'];
 
   // Joins the address parts, leaving out any the address already mentions.
-  const fullAddress = (h) => [h.address, h.location, h.district, h.state, h.pincode]
+  // OpenStreetMap gives no district, so the import estimated one (it can be wrong near borders).
+  const districtName = (h) => (h.district && h.source === 'openstreetmap' ? `${h.district} (district estimated)` : h.district);
+  const fullAddress = (h) => [h.address, h.location, districtName(h), h.state, h.pincode]
     .reduce((text, part) => (!part || text.includes(part) ? text : text ? `${text}, ${part}` : part), '');
+
+  // "(0341) 2520052" -> a link that dials it.
+  const phoneLink = (phone) => el('a', { href: `tel:${phone.replace(/[^0-9+]/g, '')}` }, phone);
 
   // Asks the browser for the user's position. Rounded to about 100 m, which is
   // precise enough to rank hospitals.
@@ -69,5 +74,5 @@ window.ECL = (function () {
     });
   }
 
-  return { api, el, orMissing, fullAddress, getPosition, FACILITY_TYPES, DISTRICTS };
+  return { api, el, orMissing, fullAddress, phoneLink, getPosition, FACILITY_TYPES, DISTRICTS };
 })();

@@ -116,7 +116,8 @@ test('only the Apache origins may call the API from another site', async () => {
 });
 
 test('every write needs a verified admin', async () => {
-    for (const [method, url] of [['POST', '/hospitals'], ['PUT', '/hospitals/999'], ['DELETE', '/hospitals/999']]) {
+    for (const [method, url] of [['POST', '/hospitals'], ['PUT', '/hospitals/999'], ['DELETE', '/hospitals/999'],
+        ['POST', '/emergency-contacts'], ['PUT', '/emergency-contacts/1'], ['DELETE', '/emergency-contacts/1']]) {
         assert.equal((await call(method, url, { body: valid })).status, 401, `${method} without token`);
         assert.equal((await call(method, url, { body: valid, token: 'nope' })).status, 401, `${method} bad token`);
         assert.equal((await call(method, url, { body: valid, token: 'user-token' })).status, 403, `${method} non-admin`);
@@ -206,6 +207,30 @@ test('invalid input is rejected with the field names', async () => {
     }
     assert.equal((await call('POST', '/hospitals', { token, raw: '{bad' })).status, 400);
     assert.equal((await call('POST', '/hospitals', { token })).status, 400);
+});
+
+test('emergency contacts: public list, admin changes, validation', async () => {
+    const token = 'admin-token', url = '/emergency-contacts';
+    const add = (body) => call('POST', url, { token, body });
+    const first = await add({ name: 'Control room', phone: '(0341) 111' });
+    assert.equal(first.status, 201);
+    assert.equal(first.json.is_verified, false, 'unverified unless stated');
+    await add({ name: 'National', phone: '112', is_verified: true });
+    const hidden = await add({ name: 'Old', phone: '999', available: false });
+
+    const list = (await call('GET', url)).json;
+    assert.deepEqual(list.items.map((c) => c.name), ['National', 'Control room'], 'verified first, hidden left out');
+    assert.equal((await call('GET', `${url}?listed=false`)).status, 401);
+    assert.equal((await call('GET', `${url}?listed=false`, { token })).json.items[0].id, hidden.json.id);
+
+    const item = `${url}/${first.json.id}`;
+    assert.equal((await call('PUT', item, { token, body: { name: 'Control room', phone: '222' } })).json.phone, '222');
+    for (const bad of [{ name: 'x' }, { name: '', phone: '1' }, { name: 'x', phone: 'call me' }, { name: 'x', phone: '--' }, { name: 'x', phone: '1', available: 'no' }]) {
+        assert.equal((await add(bad)).status, 400, JSON.stringify(bad));
+    }
+    assert.equal((await call('DELETE', `${url}/abc`, { token })).status, 400);
+    assert.equal((await call('DELETE', item, { token })).status, 200);
+    assert.equal((await call('DELETE', item, { token })).status, 404);
 });
 
 test('/ opens the home page', async () => {
